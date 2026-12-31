@@ -1,9 +1,11 @@
-const CACHE_NAME = 'calisthenics-15m-v7';
+const CACHE_NAME = 'calisthenics-15m-v10';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './src/data/program.js',
+  './src/data/kettlebell.js',
+  './src/kb_animations.js',
   './src/storage.js',
   './src/animator.js',
   './src/app.js',
