@@ -4,6 +4,8 @@
 // - Camera angle presets (45° / 정면 / 측면 / 위 / 자동회전) built into every stage
 // - Grounded 3D exercise mat, projected floor shadow, 3D shaded limbs, and active muscle glow
 
+import { KB_ANIMATIONS } from './kb_animations.js?v=10';
+
 const DEG = Math.PI / 180;
 
 // Helper to create a clean 3D human keyframe from compact joint coordinates:
@@ -904,7 +906,9 @@ export const ANIMATIONS = {
         phase: '입으로 천천히 내쉬기', breath: '길게 내쉬기'
       })
     ]
-  }
+  },
+
+  ...KB_ANIMATIONS
 };
 
 const CAMERA_PRESETS = {
@@ -1048,6 +1052,9 @@ export class ExerciseAnimator {
       <div style="width:100%; height:100%; display:flex; flex-direction:column; gap:6px;">
         <div style="position:relative; flex:1; min-height:150px; width:100%; border-radius:12px; overflow:hidden; background:radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--primary) 10%, var(--card)), var(--content));">
           <canvas class="js-3d-canvas" style="width:100%; height:100%; display:block; touch-action:none; cursor:grab;"></canvas>
+          <span class="js-hand-pill hidden" style="position:absolute; left:8px; top:7px; font-size:11px; font-weight:800; padding:2px 9px; border-radius:999px; background:var(--warning); color:#0f172a; pointer-events:none;">
+            오른손 KB
+          </span>
           <span class="js-drag-hint" style="position:absolute; left:8px; bottom:7px; font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; background:color-mix(in srgb, var(--card) 82%, transparent); border:1px solid var(--border); color:var(--muted-foreground); pointer-events:none;">
             👆 상하·좌우 360° 자유 회전
           </span>
@@ -1068,6 +1075,7 @@ export class ExerciseAnimator {
     this.canvas = this.container.querySelector('.js-3d-canvas');
     this.ctx = this.canvas.getContext('2d');
     this.hintEl = this.container.querySelector('.js-drag-hint');
+    this.handEl = this.container.querySelector('.js-hand-pill');
     this.angleEl = this.container.querySelector('.js-angle-pill');
     this.camBar = this.container.querySelector('.js-cam-bar');
   }
@@ -1190,6 +1198,24 @@ export class ExerciseAnimator {
     this.muscles = muscles || [];
     this.accumMs = 0;
     this._lastPhaseText = '';
+
+    // Update top-left Kettlebell Hand Badge (오른손 / 왼손 / 양손 / 좌우 교대)
+    if (this.handEl) {
+      if (def.kbHand) {
+        const labelMap = {
+          right: '🏋️ 오른손 (흰 팔)',
+          left: '🏋️ 왼손 (파란 팔)',
+          both: '🏋️ 양손 파지',
+          alt: '🏋️ 좌우 손 교대'
+        };
+        this.handEl.textContent = labelMap[def.kbHand] || '🏋️ 케틀벨';
+        this.handEl.style.background = def.kbHand === 'left' ? 'var(--primary)' : 'var(--warning)';
+        this.handEl.style.color = '#0f172a';
+        this.handEl.classList.remove('hidden');
+      } else {
+        this.handEl.classList.add('hidden');
+      }
+    }
 
     // Smoothly frame ideal angle if user hasn't manually turned it
     if (!this.hasInteracted && !this.autoRotate) {
@@ -1315,8 +1341,37 @@ export class ExerciseAnimator {
     // 1. Draw 3D Exercise Mat on y = 0 plane
     this._drawMat3D(ctx, project, pal);
 
-    // 2. Draw real projected 3D floor shadow onto mat (y = 0.005)
-    this._drawShadow3D(ctx, J, project);
+    // 2. Compute 3D Kettlebell world handle & bell positions (if kettlebell exercise)
+    let kbWorld = null;
+    if (fA.kb || fB.kb) {
+      const resolveKb = (frame, joints) => {
+        const kb = frame.kb;
+        if (!kb) return null;
+        let grip;
+        if (kb.pos) grip = kb.pos;
+        else if (kb.hand === 'left') grip = joints.wrL;
+        else if (kb.hand === 'right') grip = joints.wrR;
+        else grip = lerp3(joints.wrL, joints.wrR, 0.5);
+        const off = kb.offset || [0, -0.14, 0];
+        return {
+          grip,
+          bell: [grip[0] + off[0], Math.max(0.10, grip[1] + off[1]), grip[2] + off[2]]
+        };
+      };
+      const kbA = resolveKb(fA, fA);
+      const kbB = resolveKb(fB, fB);
+      if (kbA && kbB) {
+        kbWorld = {
+          grip: lerp3(kbA.grip, kbB.grip, localT),
+          bell: lerp3(kbA.bell, kbB.bell, localT)
+        };
+      } else {
+        kbWorld = kbA || kbB;
+      }
+    }
+
+    // 3. Draw real projected 3D floor shadow onto mat (y = 0.005)
+    this._drawShadow3D(ctx, J, project, kbWorld);
 
     // 3. Build 3D body primitives and depth-sort (Painter's Algorithm)
     const pulse = 0.45 + 0.55 * Math.pow(Math.sin(rawProgress * Math.PI * 2), 2);
@@ -1359,12 +1414,21 @@ export class ExerciseAnimator {
       { type: 'head', p: J.head, face: J.face, r: 0.118, color: pal.fg }
     ];
 
+    if (kbWorld) {
+      limbs.push({ type: 'kettlebell', grip: kbWorld.grip, bell: kbWorld.bell, r: 0.112 });
+    }
+
     // Project & compute depth for sorting
     const projected = limbs.map((item) => {
       if (item.type === 'capsule') {
         const pa = project(item.a);
         const pb = project(item.b);
         return { ...item, pa, pb, depth: (pa.z + pb.z) * 0.5 };
+      }
+      if (item.type === 'kettlebell') {
+        const pg = project(item.grip);
+        const pb = project(item.bell);
+        return { ...item, pg, pb, depth: pb.z };
       }
       const pp = project(item.p);
       return { ...item, pp, depth: pp.z };
@@ -1381,6 +1445,8 @@ export class ExerciseAnimator {
         this._drawSphere3D(ctx, item, pal);
       } else if (item.type === 'head') {
         this._drawHead3D(ctx, item, project, pal);
+      } else if (item.type === 'kettlebell') {
+        this._drawKettlebell3D(ctx, item, pal);
       }
     }
 
@@ -1456,7 +1522,7 @@ export class ExerciseAnimator {
     ctx.restore();
   }
 
-  _drawShadow3D(ctx, J, project) {
+  _drawShadow3D(ctx, J, project, kbWorld = null) {
     const segs = [
       [J.pelvis, J.chest, 0.12],
       [J.hipL, J.knL, 0.08], [J.knL, J.anL, 0.06],
@@ -1477,6 +1543,74 @@ export class ExerciseAnimator {
       ctx.lineTo(pb.x, pb.y);
       ctx.stroke();
     }
+    if (kbWorld) {
+      const pk = project([kbWorld.bell[0], 0.004, kbWorld.bell[2]]);
+      ctx.fillStyle = '#000000';
+      ctx.globalAlpha = 0.24;
+      ctx.beginPath();
+      ctx.arc(pk.x, pk.y, Math.max(5, 0.11 * pk.sc), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  _drawKettlebell3D(ctx, item, pal) {
+    const { pg, pb, r } = item;
+    const rad = Math.max(6, r * pb.sc);
+    const dx = pg.x - pb.x;
+    const dy = pg.y - pb.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    const px = -uy;
+    const py = ux;
+
+    ctx.save();
+    // 1. 3D Arched Handle Loop connecting bell to hand grip
+    const hSpread = rad * 0.64;
+    const hArchX = pb.x + ux * Math.max(rad * 1.48, len);
+    const hArchY = pb.y + uy * Math.max(rad * 1.48, len);
+    ctx.beginPath();
+    ctx.moveTo(pb.x + px * hSpread * 0.72 + ux * rad * 0.4, pb.y + py * hSpread * 0.72 + uy * rad * 0.4);
+    ctx.quadraticCurveTo(hArchX + px * hSpread, hArchY + py * hSpread, hArchX, hArchY);
+    ctx.quadraticCurveTo(hArchX - px * hSpread, hArchY - py * hSpread, pb.x - px * hSpread * 0.72 + ux * rad * 0.4, pb.y - py * hSpread * 0.72 + uy * rad * 0.4);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = Math.max(3, rad * 0.26);
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Handle accent highlight (amber ring on grip so kettlebell stands out clearly!)
+    ctx.beginPath();
+    ctx.moveTo(hArchX - px * hSpread * 0.45, hArchY - py * hSpread * 0.45);
+    ctx.lineTo(hArchX + px * hSpread * 0.45, hArchY + py * hSpread * 0.45);
+    ctx.strokeStyle = pal.warning;
+    ctx.lineWidth = Math.max(2.6, rad * 0.22);
+    ctx.stroke();
+
+    // 2. 3D Shaded Cast-Iron Bell Sphere
+    const grad = ctx.createRadialGradient(
+      pb.x - rad * 0.32, pb.y - rad * 0.34, rad * 0.1,
+      pb.x, pb.y, rad
+    );
+    grad.addColorStop(0, '#64748b');
+    grad.addColorStop(0.45, '#1e293b');
+    grad.addColorStop(1, '#020617');
+    ctx.beginPath();
+    ctx.arc(pb.x, pb.y, rad, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // High-contrast rim + weight stripe so bell is crisp in BOTH dark & light themes
+    ctx.lineWidth = Math.max(1.6, rad * 0.12);
+    ctx.strokeStyle = pal.warning;
+    ctx.stroke();
+
+    // Specular metallic gleam
+    ctx.beginPath();
+    ctx.arc(pb.x - rad * 0.3, pb.y - rad * 0.3, rad * 0.24, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.globalAlpha = 0.32;
+    ctx.fill();
     ctx.restore();
   }
 
