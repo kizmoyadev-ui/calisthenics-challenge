@@ -11,8 +11,9 @@ import {
   saveDual,
   requestPersistentStorage
 } from './storage.js';
-import { ExerciseAnimator } from './animator.js?v=7';
+import { ExerciseAnimator } from './animator.js?v=8';
 
+const APP_VERSION = 'v1.8';
 const TOTAL_SEC = 900;
 
 // =========================================================================
@@ -465,6 +466,8 @@ function renderHeader() {
   const doneCount = Object.values(m.completedDays).filter(Boolean).length;
   document.getElementById('hdr-month-badge').textContent = formatMonthLabel(appState.monthKey);
   document.getElementById('hdr-progress-badge').textContent = `${doneCount} / 30일`;
+  const verEl = document.getElementById('hdr-version-badge');
+  if (verEl) verEl.textContent = APP_VERSION;
 
   const pill = document.getElementById('btn-profile-pill');
   if (pill) {
