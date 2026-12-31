@@ -11,7 +11,7 @@ import {
   saveDual,
   requestPersistentStorage
 } from './storage.js';
-import { ExerciseAnimator } from './animator.js';
+import { ExerciseAnimator } from './animator.js?v=7';
 
 const TOTAL_SEC = 900;
 
@@ -1601,7 +1601,16 @@ document.getElementById('btn-pwa-install').addEventListener('click', async () =>
 });
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  navigator.serviceWorker.register('./sw.js').then((reg) => {
+    reg.update().catch(() => {});
+  }).catch(() => {});
+  let swRefreshing = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!swRefreshing) {
+      swRefreshing = true;
+      window.location.reload();
+    }
+  });
 }
 
 if (window.matchMedia) {
