@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body>
   <div class="app-shell">
@@ -21,7 +21,7 @@
         <div class="row-wrap" style="gap:6px;">
           <span id="hdr-month-badge" class="pill pill-primary">2026년 12월</span>
           <span id="hdr-progress-badge" class="pill mono">0 / 30일</span>
-          <span id="hdr-version-badge" class="pill mono muted" style="font-size:11px; padding:2px 8px;">v1.8</span>
+          <span id="hdr-version-badge" class="pill mono muted" style="font-size:11px; padding:2px 8px;">v1.9</span>
         </div>
         <h1 style="margin:6px 0 0; font-size:19px; font-weight:800; letter-spacing:-0.3px;">15분 칼리스테닉스 챌린지</h1>
       </div>
@@ -241,9 +241,19 @@
           <div id="sync-status-msg" class="hidden" style="font-size:12px; padding:8px 10px; border-radius:9px; background:var(--card); border:1px solid var(--border);"></div>
         </div>
 
-        <div class="row-between">
-          <span class="muted" style="font-size:12px;">현재 선택된 월의 기록만 지웁니다</span>
-          <button id="btn-reset-month" class="btn btn-sm" style="color:var(--error);">현재 월 초기화</button>
+        <!-- Data & Profile Reset Card -->
+        <div class="subcard" style="display:flex; flex-direction:column; gap:8px; border-color:color-mix(in srgb, var(--error) 40%, var(--border));">
+          <div>
+            <div style="font-size:13px; font-weight:700;">데이터 · 프로필 초기화</div>
+            <div class="muted" style="font-size:12px;">이 기기(localStorage + IndexedDB)에 저장된 기록을 원하는 범위로 초기화합니다</div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <button id="btn-reset-month" class="btn btn-sm" style="color:var(--warning);">현재 월만 초기화</button>
+            <button id="btn-reset-profile-data" class="btn btn-sm" style="color:var(--warning);">현재 사용자 기록 비우기</button>
+          </div>
+          <button id="btn-reset-all" class="btn btn-sm" style="width:100%; color:var(--error); border-color:color-mix(in srgb, var(--error) 55%, var(--border));">
+            전체 초기화 (모든 프로필 · 데이터 삭제)
+          </button>
         </div>
       </section>
 
@@ -462,9 +472,12 @@
       <div id="profile-list" style="display:flex; flex-direction:column; gap:8px;"></div>
 
       <button id="btn-add-member" class="btn btn-primary btn-block">+ 새 가족(사용자) 추가</button>
+      <button id="btn-mgr-reset-all" class="btn btn-sm" style="width:100%; color:var(--error); border-color:color-mix(in srgb, var(--error) 45%, var(--border));">
+        전체 프로필 · 데이터 초기화
+      </button>
     </div>
   </div>
 
-  <script type="module" src="./src/app.js?v=8"></script>
+  <script type="module" src="./src/app.js?v=9"></script>
 </body>
 </html>
