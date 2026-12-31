@@ -4,31 +4,50 @@ import {
   INTENSITY_PRESETS,
   MONTH_PLAN as BW_MONTH_PLAN,
   buildDayTimeline as buildBwDayTimeline
-} from './data/program.js?v=12';
+} from './data/program.js?v=13';
 import {
   KB_EXERCISES,
   KB_MONTH_PLAN,
   buildKbDayTimeline
-} from './data/kettlebell.js?v=12';
+} from './data/kettlebell.js?v=13';
+import {
+  CARE_WEEK_CONFIG,
+  CARE_EXERCISES_RESOLVED,
+  CARE_MONTH_PLAN,
+  buildCareDayTimeline
+} from './data/lumbar_fatburn.js?v=13';
 import {
   loadLocalSync,
   loadFromIndexedDb,
   saveDual,
   clearAllStorage,
   requestPersistentStorage
-} from './storage.js?v=12';
-import { ExerciseAnimator } from './animator.js?v=12';
+} from './storage.js?v=13';
+import { ExerciseAnimator } from './animator.js?v=13';
 
-const APP_VERSION = 'v2.2';
+const APP_VERSION = 'v2.3';
 const TOTAL_SEC = 900;
 
 const PROGRAMS = {
+  care: {
+    id: 'care',
+    title: '15분 허리보호·뱃살 챌린지',
+    shortLabel: '허리·뱃살 15분',
+    exercises: CARE_EXERCISES_RESOLVED,
+    monthPlan: CARE_MONTH_PLAN,
+    weekConfig: CARE_WEEK_CONFIG,
+    buildTimeline: buildCareDayTimeline,
+    defaultLibEx: 'bird_dog',
+    libCategories: ['전체', '허리·코어', '뱃살·유산소', '하체', '등·자세', '상체 밀기', '스트레칭'],
+    storageField: 'careMonths'
+  },
   bw: {
     id: 'bw',
     title: '15분 칼리스테닉스 챌린지',
-    shortLabel: '맨몸 15분',
+    shortLabel: '칼리스테닉스 15분',
     exercises: BW_EXERCISES,
     monthPlan: BW_MONTH_PLAN,
+    weekConfig: WEEK_CONFIG,
     buildTimeline: buildBwDayTimeline,
     defaultLibEx: 'archer_pushup',
     libCategories: ['전체', '스킬·플로우', '상체 밀기', '등·자세', '하체', '코어', '전신·유산소', '스트레칭'],
@@ -40,6 +59,7 @@ const PROGRAMS = {
     shortLabel: '하이브리드 벨 15분',
     exercises: KB_EXERCISES,
     monthPlan: KB_MONTH_PLAN,
+    weekConfig: WEEK_CONFIG,
     buildTimeline: buildKbDayTimeline,
     defaultLibEx: 'kb_chest_squeeze',
     libCategories: ['전체', '가슴', '이두·삼두', '어깨', '등·자세', '하체', '코어', '전신·유산소', '스트레칭'],
@@ -48,11 +68,11 @@ const PROGRAMS = {
 };
 
 function getProgram() {
-  return PROGRAMS[appState.program] || PROGRAMS.bw;
+  return PROGRAMS[appState.program] || PROGRAMS.care;
 }
 
 function getAllExerciseById(exId) {
-  return getProgram().exercises[exId] || KB_EXERCISES[exId] || BW_EXERCISES[exId] || null;
+  return getProgram().exercises[exId] || CARE_EXERCISES_RESOLVED[exId] || KB_EXERCISES[exId] || BW_EXERCISES[exId] || null;
 }
 
 // =========================================================================
@@ -101,7 +121,7 @@ function getActiveProfile() {
 function getActiveMonthsMap(programId = null, profileObj = null) {
   const prof = profileObj || getActiveProfile();
   if (!prof) return {};
-  const field = (PROGRAMS[programId || appState.program] || PROGRAMS.bw).storageField;
+  const field = (PROGRAMS[programId || appState.program] || PROGRAMS.care).storageField;
   if (!prof[field]) prof[field] = {};
   return prof[field];
 }
@@ -109,7 +129,7 @@ function getActiveMonthsMap(programId = null, profileObj = null) {
 function ensureMonth(monthKey, profileObj = null, programId = null) {
   const prof = profileObj || getActiveProfile();
   if (!prof) return { completedDays: {}, checkedSteps: {} };
-  const field = (PROGRAMS[programId || appState.program] || PROGRAMS.bw).storageField;
+  const field = (PROGRAMS[programId || appState.program] || PROGRAMS.care).storageField;
   if (!prof[field]) prof[field] = {};
   if (!prof[field][monthKey]) {
     prof[field][monthKey] = {
@@ -128,16 +148,17 @@ function getSuggestedDay(monthKey) {
   return 30;
 }
 
-function createProfile(name, avatar = '🔥', initialMonths = null, initialIntensity = 'auto', fixedId = null, initialKbMonths = null) {
+function createProfile(name, avatar = '🔥', initialMonths = null, initialIntensity = 'auto', fixedId = null, initialKbMonths = null, initialCareMonths = null) {
   const id = fixedId && !store.profiles[fixedId] ? fixedId : makeProfileId();
   store.profiles[id] = {
     id,
     name: name.trim(),
     avatar: avatar || '🔥',
     intensity: initialIntensity || 'auto',
-    activeProgram: 'bw',
+    activeProgram: 'care',
     months: initialMonths ? JSON.parse(JSON.stringify(initialMonths)) : {},
-    kbMonths: initialKbMonths ? JSON.parse(JSON.stringify(initialKbMonths)) : {}
+    kbMonths: initialKbMonths ? JSON.parse(JSON.stringify(initialKbMonths)) : {},
+    careMonths: initialCareMonths ? JSON.parse(JSON.stringify(initialCareMonths)) : {}
   };
   store.activeProfileId = id;
   store.legacyMonths = null;
@@ -150,7 +171,7 @@ function selectProfile(profileId) {
   store.activeProfileId = profileId;
   saveStore();
   const prof = getActiveProfile();
-  appState.program = (prof && prof.activeProgram) || appState.program || 'bw';
+  appState.program = (prof && prof.activeProgram && PROGRAMS[prof.activeProgram]) ? prof.activeProgram : (appState.program || 'care');
   appState.intensity = (prof && prof.intensity) || 'auto';
   appState.selectedDay = getSuggestedDay(appState.monthKey);
   syncProgramButtons();
@@ -302,7 +323,7 @@ const initialMonth = getCurrentMonthKey();
 const initProfile = getActiveProfile();
 
 const appState = {
-  program: (initProfile && initProfile.activeProgram) || 'bw',
+  program: (initProfile && initProfile.activeProgram && PROGRAMS[initProfile.activeProgram]) ? initProfile.activeProgram : 'care',
   activeNav: 'today',
   monthKey: initialMonth,
   selectedDay: 1,
@@ -431,7 +452,7 @@ function renderProfileManager() {
     const progMap = getActiveMonthsMap(appState.program, p);
     const mo = progMap[appState.monthKey] || { completedDays: {} };
     const done = Object.values(mo.completedDays || {}).filter(Boolean).length;
-    const totalDone = countAllCompletedDays(p.months || {}) + countAllCompletedDays(p.kbMonths || {});
+    const totalDone = countAllCompletedDays(p.careMonths || {}) + countAllCompletedDays(p.months || {}) + countAllCompletedDays(p.kbMonths || {});
     return `
       <div class="subcard" style="display:flex; align-items:center; justify-content:space-between; gap:8px; ${isCurrent ? 'border-color:var(--primary);' : ''}">
         <button data-select-profile="${p.id}" style="flex:1; background:none; border:none; color:var(--foreground); text-align:left; cursor:pointer; display:flex; align-items:center; gap:10px; padding:2px 0;">
@@ -577,7 +598,7 @@ function renderToday() {
   const prog = getProgram();
   const prof = getActiveProfile();
   const plan = prog.monthPlan[appState.selectedDay - 1];
-  const weekCfg = WEEK_CONFIG[plan.week];
+  const weekCfg = (prog.weekConfig || WEEK_CONFIG)[plan.week];
   const m = ensureMonth(appState.monthKey);
   const dayKey = String(plan.day);
   const isDayDone = !!m.completedDays[dayKey];
@@ -738,11 +759,12 @@ function renderMonthView() {
   document.getElementById('month-summary-left').textContent = `${doneCount} / 30일 완주 (${pct}%)`;
 
   const weeksBox = document.getElementById('month-weeks-container');
+  const wk = prog.weekConfig || WEEK_CONFIG;
   const groups = [
-    { label: WEEK_CONFIG[1].title, days: prog.monthPlan.slice(0, 7) },
-    { label: WEEK_CONFIG[2].title, days: prog.monthPlan.slice(7, 14) },
-    { label: WEEK_CONFIG[3].title, days: prog.monthPlan.slice(14, 21) },
-    { label: WEEK_CONFIG[4].title, days: prog.monthPlan.slice(21, 30) }
+    { label: wk[1].title, days: prog.monthPlan.slice(0, 7) },
+    { label: wk[2].title, days: prog.monthPlan.slice(7, 14) },
+    { label: wk[3].title, days: prog.monthPlan.slice(14, 21) },
+    { label: wk[4].title, days: prog.monthPlan.slice(21, 30) }
   ];
 
   weeksBox.innerHTML = groups.map((g) => `
@@ -1206,7 +1228,7 @@ function buildBackupPayload() {
   const prof = getActiveProfile();
   return {
     app: 'calisthenics-15m',
-    version: 3,
+    version: 4,
     exportedAt: new Date().toISOString(),
     profile: prof ? {
       id: prof.id,
@@ -1214,10 +1236,12 @@ function buildBackupPayload() {
       avatar: prof.avatar || '🔥',
       intensity: prof.intensity || 'auto',
       months: prof.months || {},
-      kbMonths: prof.kbMonths || {}
+      kbMonths: prof.kbMonths || {},
+      careMonths: prof.careMonths || {}
     } : null,
     months: (prof && prof.months) || {},
     kbMonths: (prof && prof.kbMonths) || {},
+    careMonths: (prof && prof.careMonths) || {},
     intensity: (prof && prof.intensity) || 'auto',
     theme: store.theme || 'system'
   };
@@ -1275,6 +1299,7 @@ function applyImportedBackup(parsed, mode) {
   const incProfile = parsed.profile || null;
   const incMonths = (incProfile && incProfile.months) || parsed.months || {};
   const incKbMonths = (incProfile && incProfile.kbMonths) || parsed.kbMonths || {};
+  const incCareMonths = (incProfile && incProfile.careMonths) || parsed.careMonths || {};
   const incName = (incProfile && incProfile.name) || '';
   const incAvatar = (incProfile && incProfile.avatar) || '🔥';
   const incIntensity = (incProfile && incProfile.intensity) || parsed.intensity || 'auto';
@@ -1286,19 +1311,21 @@ function applyImportedBackup(parsed, mode) {
   let createdNew = false;
   if (!targetProfile) {
     const newName = incName || '내 프로필';
-    targetProfile = createProfile(newName, incAvatar, {}, incIntensity, incProfile && incProfile.id, {});
+    targetProfile = createProfile(newName, incAvatar, {}, incIntensity, incProfile && incProfile.id, {}, {});
     createdNew = true;
   }
 
-  const beforeTotal = countAllCompletedDays(targetProfile.months || {}) + countAllCompletedDays(targetProfile.kbMonths || {});
+  const beforeTotal = countAllCompletedDays(targetProfile.careMonths || {}) + countAllCompletedDays(targetProfile.months || {}) + countAllCompletedDays(targetProfile.kbMonths || {});
 
   if (mode === 'overwrite') {
     targetProfile.months = JSON.parse(JSON.stringify(incMonths));
     targetProfile.kbMonths = JSON.parse(JSON.stringify(incKbMonths));
+    targetProfile.careMonths = JSON.parse(JSON.stringify(incCareMonths));
     targetProfile.intensity = incIntensity;
   } else {
     mergeMonthsInto(targetProfile, incMonths, 'bw');
     mergeMonthsInto(targetProfile, incKbMonths, 'kb');
+    mergeMonthsInto(targetProfile, incCareMonths, 'care');
   }
 
   store.activeProfileId = targetProfile.id;
@@ -1309,11 +1336,11 @@ function applyImportedBackup(parsed, mode) {
   closeOnboardingModal();
   renderCurrentView();
 
-  const afterTotal = countAllCompletedDays(targetProfile.months || {}) + countAllCompletedDays(targetProfile.kbMonths || {});
+  const afterTotal = countAllCompletedDays(targetProfile.careMonths || {}) + countAllCompletedDays(targetProfile.months || {}) + countAllCompletedDays(targetProfile.kbMonths || {});
   const added = Math.max(0, afterTotal - beforeTotal);
 
   if (createdNew) {
-    showSyncStatus(`"${targetProfile.name}" 프로필을 새로 만들고 총 ${afterTotal}일(맨몸+케틀벨) 기록을 불러왔습니다!`);
+    showSyncStatus(`"${targetProfile.name}" 프로필을 새로 만들고 총 ${afterTotal}일(전체 프로그램) 기록을 불러왔습니다!`);
   } else if (mode === 'overwrite') {
     showSyncStatus(`"${targetProfile.name}" 덮어쓰기 완료! 총 ${afterTotal}일 기록 반영됨`);
   } else {
@@ -1714,9 +1741,10 @@ document.getElementById('btn-reset-month').addEventListener('click', () => {
 document.getElementById('btn-reset-profile-data').addEventListener('click', () => {
   const prof = getActiveProfile();
   if (!prof) return;
-  if (confirm(`"${prof.name}"님의 모든 월 운동 기록(맨몸 + 케틀벨)을 전부 비울까요? (프로필 이름은 유지됩니다)`)) {
+  if (confirm(`"${prof.name}"님의 모든 월 운동 기록(허리·뱃살 + 칼리스테닉스 + 하이브리드 벨)을 전부 비울까요? (프로필 이름은 유지됩니다)`)) {
     prof.months = {};
     prof.kbMonths = {};
+    prof.careMonths = {};
     prof.intensity = 'auto';
     saveStore();
     appState.intensity = 'auto';
