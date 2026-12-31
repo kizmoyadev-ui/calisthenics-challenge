@@ -4,7 +4,7 @@
 // - Camera angle presets (45° / 정면 / 측면 / 위 / 자동회전) built into every stage
 // - Grounded 3D exercise mat, projected floor shadow, 3D shaded limbs, and active muscle glow
 
-import { KB_ANIMATIONS } from './kb_animations.js?v=10';
+import { KB_ANIMATIONS } from './kb_animations.js?v=11';
 
 const DEG = Math.PI / 180;
 
@@ -1199,16 +1199,23 @@ export class ExerciseAnimator {
     this.accumMs = 0;
     this._lastPhaseText = '';
 
-    // Update top-left Kettlebell Hand Badge (오른손 / 왼손 / 양손 / 좌우 교대)
+    // Update top-left Hybrid Bell Hand + Grip Badge (오른손/왼손 + 센터/아우터/더블/바닥 그립!)
     if (this.handEl) {
       if (def.kbHand) {
-        const labelMap = {
-          right: '🏋️ 오른손 (흰 팔)',
-          left: '🏋️ 왼손 (파란 팔)',
-          both: '🏋️ 양손 파지',
-          alt: '🏋️ 좌우 손 교대'
-        };
-        this.handEl.textContent = labelMap[def.kbHand] || '🏋️ 케틀벨';
+        const handLabel = {
+          right: '오른손',
+          left: '왼손',
+          both: '양손',
+          alt: '좌우 교대'
+        }[def.kbHand] || '';
+        const gripLabel = {
+          center: '센터 그립(아령)',
+          outer: '아우터 그립(케틀벨)',
+          double: '더블 그립',
+          floor: '바닥 푸시업 그립'
+        }[def.kbGrip || (def.kbHand === 'both' ? 'double' : 'center')] || '';
+
+        this.handEl.textContent = `🏋️ ${handLabel}${gripLabel ? ` · ${gripLabel}` : ''}`;
         this.handEl.style.background = def.kbHand === 'left' ? 'var(--primary)' : 'var(--warning)';
         this.handEl.style.color = '#0f172a';
         this.handEl.classList.remove('hidden');
@@ -1355,7 +1362,8 @@ export class ExerciseAnimator {
         const off = kb.offset || [0, -0.14, 0];
         return {
           grip,
-          bell: [grip[0] + off[0], Math.max(0.10, grip[1] + off[1]), grip[2] + off[2]]
+          bell: [grip[0] + off[0], Math.max(0.08, grip[1] + off[1]), grip[2] + off[2]],
+          style: kb.style || def.kbGrip || (def.kbHand === 'both' ? 'double' : 'center')
         };
       };
       const kbA = resolveKb(fA, fA);
@@ -1363,7 +1371,8 @@ export class ExerciseAnimator {
       if (kbA && kbB) {
         kbWorld = {
           grip: lerp3(kbA.grip, kbB.grip, localT),
-          bell: lerp3(kbA.bell, kbB.bell, localT)
+          bell: lerp3(kbA.bell, kbB.bell, localT),
+          style: kbA.style
         };
       } else {
         kbWorld = kbA || kbB;
@@ -1415,7 +1424,7 @@ export class ExerciseAnimator {
     ];
 
     if (kbWorld) {
-      limbs.push({ type: 'kettlebell', grip: kbWorld.grip, bell: kbWorld.bell, r: 0.112 });
+      limbs.push({ type: 'kettlebell', grip: kbWorld.grip, bell: kbWorld.bell, style: kbWorld.style, r: 0.112 });
     }
 
     // Project & compute depth for sorting
@@ -1554,62 +1563,76 @@ export class ExerciseAnimator {
     ctx.restore();
   }
 
+  // Draws authentic YBell-style Multi-Grip Hybrid Bell (Center Bar + Dual Outer Loops!)
   _drawKettlebell3D(ctx, item, pal) {
-    const { pg, pb, r } = item;
-    const rad = Math.max(6, r * pb.sc);
+    const { pg, pb, r, style } = item;
+    const rad = Math.max(7, r * pb.sc);
     const dx = pg.x - pb.x;
     const dy = pg.y - pb.y;
-    const len = Math.hypot(dx, dy) || 1;
-    const ux = dx / len;
-    const uy = dy / len;
-    const px = -uy;
-    const py = ux;
+    const len = Math.hypot(dx, dy);
+    const isCentered = style === 'center' || style === 'double' || len < rad * 0.45;
+    const cx = isCentered ? (pg.x + pb.x) * 0.5 : pb.x;
+    const cy = isCentered ? (pg.y + pb.y) * 0.5 : pb.y;
 
     ctx.save();
-    // 1. 3D Arched Handle Loop connecting bell to hand grip
-    const hSpread = rad * 0.64;
-    const hArchX = pb.x + ux * Math.max(rad * 1.48, len);
-    const hArchY = pb.y + uy * Math.max(rad * 1.48, len);
+    // 1. Dual Sculpted Outer Loop Handles (signature YBell silhouette!)
+    const loopRx = rad * 1.18;
+    const loopRy = rad * 0.88;
+    const ang = len > 2 ? Math.atan2(dy, dx) : 0;
+    ctx.translate(cx, cy);
+    ctx.rotate(ang);
+
+    // Outer frame ring (matte charcoal neoprene coating)
     ctx.beginPath();
-    ctx.moveTo(pb.x + px * hSpread * 0.72 + ux * rad * 0.4, pb.y + py * hSpread * 0.72 + uy * rad * 0.4);
-    ctx.quadraticCurveTo(hArchX + px * hSpread, hArchY + py * hSpread, hArchX, hArchY);
-    ctx.quadraticCurveTo(hArchX - px * hSpread, hArchY - py * hSpread, pb.x - px * hSpread * 0.72 + ux * rad * 0.4, pb.y - py * hSpread * 0.72 + uy * rad * 0.4);
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = Math.max(3, rad * 0.26);
-    ctx.lineCap = 'round';
+    ctx.ellipse(0, 0, loopRx, loopRy, 0, 0, Math.PI * 2);
+    ctx.lineWidth = Math.max(4, rad * 0.34);
+    ctx.strokeStyle = '#1e293b';
     ctx.stroke();
 
-    // Handle accent highlight (amber ring on grip so kettlebell stands out clearly!)
+    // Subtle metallic rim on outer loops (amber highlight when Outer/Double grip!)
     ctx.beginPath();
-    ctx.moveTo(hArchX - px * hSpread * 0.45, hArchY - py * hSpread * 0.45);
-    ctx.lineTo(hArchX + px * hSpread * 0.45, hArchY + py * hSpread * 0.45);
-    ctx.strokeStyle = pal.warning;
-    ctx.lineWidth = Math.max(2.6, rad * 0.22);
+    ctx.ellipse(0, 0, loopRx, loopRy, 0, 0, Math.PI * 2);
+    ctx.lineWidth = Math.max(1.6, rad * 0.13);
+    ctx.strokeStyle = (style === 'outer' || style === 'double' || style === 'floor') ? pal.warning : '#475569';
     ctx.stroke();
 
-    // 2. 3D Shaded Cast-Iron Bell Sphere
-    const grad = ctx.createRadialGradient(
-      pb.x - rad * 0.32, pb.y - rad * 0.34, rad * 0.1,
-      pb.x, pb.y, rad
-    );
-    grad.addColorStop(0, '#64748b');
-    grad.addColorStop(0.45, '#1e293b');
-    grad.addColorStop(1, '#020617');
+    // 2. Sculpted Matte Weighted Core Dome (rounded body between loops)
+    const coreGrad = ctx.createRadialGradient(-rad * 0.25, -rad * 0.25, rad * 0.08, 0, 0, rad * 0.72);
+    coreGrad.addColorStop(0, '#64748b');
+    coreGrad.addColorStop(0.5, '#1e293b');
+    coreGrad.addColorStop(1, '#020617');
     ctx.beginPath();
-    ctx.arc(pb.x, pb.y, rad, 0, Math.PI * 2);
-    ctx.fillStyle = grad;
+    ctx.arc(0, 0, rad * 0.62, 0, Math.PI * 2);
+    ctx.fillStyle = coreGrad;
     ctx.fill();
 
-    // High-contrast rim + weight stripe so bell is crisp in BOTH dark & light themes
-    ctx.lineWidth = Math.max(1.6, rad * 0.12);
-    ctx.strokeStyle = pal.warning;
+    // 3. Signature Center Dumbbell Grip Bar cutting straight across the middle!
+    ctx.beginPath();
+    ctx.moveTo(0, -loopRy * 0.92);
+    ctx.lineTo(0, loopRy * 0.92);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(3.6, rad * 0.30);
+    ctx.strokeStyle = '#0f172a';
+    ctx.stroke();
+    ctx.lineWidth = Math.max(2.0, rad * 0.15);
+    ctx.strokeStyle = style === 'center' ? pal.warning : '#64748b';
     ctx.stroke();
 
-    // Specular metallic gleam
+    // If Outer Grip (kettlebell swing/clean), draw handle bridge to grip point
+    if (!isCentered && len > rad * 0.6) {
+      ctx.beginPath();
+      ctx.moveTo(rad * 0.5, 0);
+      ctx.lineTo(len, 0);
+      ctx.lineWidth = Math.max(3, rad * 0.24);
+      ctx.strokeStyle = pal.warning;
+      ctx.stroke();
+    }
+
+    // Specular highlight gleam
     ctx.beginPath();
-    ctx.arc(pb.x - rad * 0.3, pb.y - rad * 0.3, rad * 0.24, 0, Math.PI * 2);
+    ctx.arc(-rad * 0.22, -rad * 0.22, rad * 0.18, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';
-    ctx.globalAlpha = 0.32;
+    ctx.globalAlpha = 0.28;
     ctx.fill();
     ctx.restore();
   }
