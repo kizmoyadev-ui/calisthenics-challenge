@@ -434,6 +434,316 @@ export const EXERCISES = {
     avoid: '플랭크 구간에서 허리가 아래로 꺾이지 않게 복부에 힘을 먼저 주세요.'
   },
 
+  // --- UPPER PUSH (Calisthenics Progressions) ---
+  archer_pushup: {
+    id: 'archer_pushup',
+    name: '아처 푸시업 (활시위 푸시업)',
+    en: 'Archer Push-up',
+    category: '상체 밀기',
+    target: '가슴 편측 집중 · 삼두 · 한 팔 푸시업 기초',
+    muscles: ['chest', 'arms', 'core'],
+    anim: 'archer_pushup',
+    breath: '내려갈 때 마시고 · 밀어올릴 때 내쉬기',
+    cues: [
+      '양손을 어깨너비 2배 가까이 넓게 짚고(손끝은 바깥 45°), 한쪽 팔을 굽혀 내려가며 반대쪽 팔은 곧게 폅니다.',
+      '좌우를 번갈아 수행하며 굽힌 쪽 가슴과 삼두에 체중의 70% 이상을 실어주세요.'
+    ],
+    avoid: '반대쪽 뻗은 팔의 팔꿈치가 굽혀지거나 엉덩이가 뒤로 빠지지 않게 일자를 유지하세요.'
+  },
+  pseudo_planche_pushup: {
+    id: 'pseudo_planche_pushup',
+    name: '슈도 플란체 푸시업',
+    en: 'Pseudo Planche Push-up',
+    category: '상체 밀기',
+    target: '전면 어깨 · 상부 가슴 · 플란체 기초',
+    muscles: ['shoulders', 'chest', 'core'],
+    anim: 'pseudo_planche_pushup',
+    breath: '내려갈 때 마시고 · 밀어올릴 때 강하게 내쉬기',
+    cues: [
+      '손을 가슴보다 아래(배꼽 근처)에 두고 손끝을 바깥 또는 뒤로 향하게 짚습니다.',
+      '어깨가 손목보다 앞쪽으로 쭉 나가도록 몸을 기울인(린) 상태를 끝까지 유지하며 푸시업합니다.'
+    ],
+    avoid: '올라올 때 엉덩이가 뒤로 밀려 린이 풀리지 않도록 발끝으로 몸을 앞쪽으로 계속 밀어주세요.'
+  },
+  hindu_pushup: {
+    id: 'hindu_pushup',
+    name: '힌두(다이브바머) 푸시업',
+    en: 'Hindu / Dive Bomber Push-up',
+    category: '상체 밀기',
+    target: '어깨 · 가슴 · 삼두 · 척추 가동성',
+    muscles: ['shoulders', 'chest', 'arms'],
+    anim: 'hindu_pushup',
+    breath: '낮게 다이브할 때 마시고 · 가슴 열며 내쉬기',
+    cues: [
+      '엉덩이를 높게 든 파이크 자세에서 시작해 가슴이 매트를 스치듯 앞으로 낮게 파고듭니다.',
+      '그대로 팔을 펴며 가슴을 천장으로 활짝 열어 업독을 만든 뒤 엉덩이를 들어 원위치합니다.'
+    ],
+    avoid: '업독 구간에서 허리가 꺾이지 않게 둔근에 힘을 주고 어깨를 귀에서 멀리 내리세요.'
+  },
+  scapula_pushup: {
+    id: 'scapula_pushup',
+    name: '견갑 푸시업 (스캐퓰러)',
+    en: 'Scapular Push-up',
+    category: '상체 밀기',
+    target: '전거근 · 날개뼈 안정 · 칼리스테닉스 기초',
+    muscles: ['shoulders', 'back', 'core'],
+    anim: 'scapula_pushup',
+    breath: '모을 때 마시고 · 등 밀어올릴 때 내쉬기',
+    cues: [
+      '하이 플랭크 자세에서 팔꿈치는 완전히 편 채, 가슴만 아래로 내려 날개뼈를 모읍니다.',
+      '다시 손바닥으로 바닥을 강하게 밀어 등 윗부분을 천장으로 둥글게 밀어 올립니다(전인).'
+    ],
+    avoid: '팔꿈치가 굽혀지지 않도록 완전히 잠근 상태에서 오직 날개뼈만 움직이세요.'
+  },
+  explosive_pushup: {
+    id: 'explosive_pushup',
+    name: '익스플로시브 푸시업',
+    en: 'Explosive Push-up',
+    category: '상체 밀기',
+    target: '상체 폭발력 · 가슴 · 삼두',
+    muscles: ['chest', 'arms'],
+    anim: 'explosive_pushup',
+    breath: '내려갈 때 마시고 · 튕겨올릴 때 강하게 "후!"',
+    cues: [
+      '컨트롤하며 내려간 뒤 가슴과 삼두를 폭발적으로 밀어 양손이 바닥에서 살짝 뜨게 합니다.',
+      '착지할 때는 팔꿈치를 부드럽게 굽혀 충격을 흡수하며 다음 반복으로 연결하세요.'
+    ],
+    avoid: '팔꿈치를 쭉 편 채 바닥에 쿵 착지하면 손목·팔꿈치에 무리가 갑니다. (초급은 무릎 대고 수행)'
+  },
+
+  // --- POSTERIOR CHAIN / BACK (Additional Floor Pulls) ---
+  reverse_snow_angel: {
+    id: 'reverse_snow_angel',
+    name: '리버스 스노우 엔젤',
+    en: 'Reverse Snow Angel',
+    category: '등·자세',
+    target: '승모근 전체 · 후면 어깨 · 척추기립근',
+    muscles: ['back', 'shoulders'],
+    anim: 'reverse_snow_angel',
+    breath: '뒤로 쓸어모을 때 길게 내쉬기',
+    cues: [
+      '바닥에 엎드려 가슴과 양팔을 살짝 띄운 채, 머리 위에서 엉덩이 뒤까지 큰 반원을 그리며 천천히 움직입니다.',
+      '엉덩이 뒤쪽에서 엄지가 바깥을 향하게 돌려 등 중앙과 삼두를 1초 조여주세요.'
+    ],
+    avoid: '팔이 바닥에 닿지 않게 공중에 띄운 높이를 끝까지 유지하세요.'
+  },
+  floor_lat_pull: {
+    id: 'floor_lat_pull',
+    name: '프론 랫 풀다운 (바닥 턱걸이)',
+    en: 'Prone Floor Lat Pull',
+    category: '등·자세',
+    target: '광배근 · 등 중부 · 턱걸이 감각 훈련',
+    muscles: ['back', 'arms'],
+    anim: 'floor_lat_pull',
+    breath: '팔꿈치 당길 때 강하게 내쉬기',
+    cues: [
+      '엎드려 머리 위로 양팔을 길게 뻗은 뒤, 철봉을 당기듯 양 팔꿈치를 옆구리 아래쪽으로 강하게 끌어내립니다.',
+      '가슴을 살짝 들며 광배근(겨드랑이 아래 등)이 쥐어짜이는 느낌을 2초간 유지하세요.'
+    ],
+    avoid: '어깨가 귀로 올라가지 않게 날개뼈를 아래쪽 주머니로 끌어내리는 느낌으로 당기세요.'
+  },
+  reverse_plank: {
+    id: 'reverse_plank',
+    name: '리버스 플랭크',
+    en: 'Reverse Plank',
+    category: '등·자세',
+    target: '둔근 · 햄스트링 · 척추기립근 · 후면 어깨',
+    muscles: ['back', 'glutes', 'shoulders'],
+    anim: 'reverse_plank',
+    breath: '가슴 활짝 열고 고르게 호흡',
+    cues: [
+      '앉아 다리를 뻗고 손을 엉덩이 뒤에 짚은 뒤(손끝은 발 또는 바깥 방향), 엉덩이를 들어 머리~발끝 일자를 만듭니다.',
+      '가슴을 천장으로 열고 엉덩이와 허벅지 뒤쪽에 힘을 꽉 주어 골반이 처지지 않게 버티세요.'
+    ],
+    avoid: '고개를 뒤로 툭 떨구지 말고 턱을 살짝 당겨 목과 척추를 일직선으로 유지하세요.'
+  },
+
+  // --- LOWER BODY (Unilateral Calisthenics) ---
+  cossack_squat: {
+    id: 'cossack_squat',
+    name: '코삭 스쿼트 (좌우 이동)',
+    en: 'Cossack Squat',
+    category: '하체',
+    target: '내전근 · 대퇴사두 · 둔근 · 고관절 유연성',
+    muscles: ['quads', 'glutes'],
+    anim: 'cossack_squat',
+    breath: '내려갈 때 마시고 · 밀어올릴 때 내쉬기',
+    cues: [
+      '다리를 매우 넓게 벌리고 한쪽 다리로 깊게 앉으며, 반대쪽 다리는 곧게 펴 발끝을 천장으로 세웁니다.',
+      '앉은 쪽 발뒤꿈치가 바닥에 붙도록 유지하며 좌우를 번갈아 이동하세요.'
+    ],
+    avoid: '유연성이 부족하면 끝까지 내려가지 말고 발뒤꿈치가 뜨지 않는 높이까지만 안전하게 앉으세요.'
+  },
+  pistol_squat: {
+    id: 'pistol_squat',
+    name: '피스톨 스쿼트 (한 발 스쿼트)',
+    en: 'Pistol Squat (Progression)',
+    category: '하체',
+    target: '하체 절대 근력 · 둔근 · 발목 가동성 · 밸런스',
+    muscles: ['quads', 'glutes', 'core'],
+    anim: 'pistol_squat',
+    breath: '내려갈 때 마시고 · 일어설 때 강하게 내쉬기',
+    cues: [
+      '한 다리를 앞으로 곧게 뻗은 채 지지하는 한 발로 깊게 앉았다가 일어납니다. (절반 시간 후 다리 교대)',
+      '어렵다면 의자·침대 끝에 엉덩이가 닿았다 올라오는 박스 피스톨로 시작해도 좋습니다.'
+    ],
+    avoid: '지지하는 발의 뒤꿈치가 뜨거나 무릎이 안쪽으로 무너지지 않게 집중하세요.'
+  },
+  shrimp_squat: {
+    id: 'shrimp_squat',
+    name: '쉬림프 스쿼트',
+    en: 'Shrimp Squat',
+    category: '하체',
+    target: '대퇴사두 집중 · 둔근 · 무릎 안정성',
+    muscles: ['quads', 'glutes'],
+    anim: 'shrimp_squat',
+    breath: '내려갈 때 마시고 · 밀어올릴 때 내쉬기',
+    cues: [
+      '한 다리로 서서 반대쪽 발을 뒤로 접어 띄운 채(또는 한 손으로 잡고), 뒤쪽 무릎이 바닥에 스치듯 앉습니다.',
+      '앞발 전체로 바닥을 강하게 밀어 올라오며 절반 시간마다 좌우를 교대하세요.'
+    ],
+    avoid: '뒤쪽 무릎이 바닥에 쿵 부딪히지 않도록 천천히 컨트롤하며 내려가세요.'
+  },
+  single_leg_bridge: {
+    id: 'single_leg_bridge',
+    name: '싱글레그 글루트 브릿지',
+    en: 'Single-Leg Glute Bridge',
+    category: '하체',
+    target: '한쪽 둔근 집중 · 햄스트링 · 골반 수평 안정',
+    muscles: ['glutes', 'core'],
+    anim: 'single_leg_bridge',
+    breath: '밀어올릴 때 내쉬고 · 내릴 때 마시기',
+    cues: [
+      '누워서 한쪽 무릎을 세우고 반대쪽 다리를 천장으로 뻗은 채, 지지 발뒤꿈치로 밀어 엉덩이를 들어 올립니다.',
+      '골반이 한쪽으로 기울지 않게 수평을 유지하며 절반 시간 후 다리를 교대하세요.'
+    ],
+    avoid: '허리를 과하게 꺾지 말고 지지하는 쪽 엉덩이 근육으로만 밀어 올리세요.'
+  },
+
+  // --- CORE (Gymnastics Core) ---
+  v_up: {
+    id: 'v_up',
+    name: '브이업 (V-Up)',
+    en: 'Calisthenics V-Up',
+    category: '코어',
+    target: '상·하복부 동시 수축 · 코어 폭발력',
+    muscles: ['core'],
+    anim: 'v_up',
+    breath: '접어 올릴 때 강하게 내쉬기',
+    cues: [
+      '누워 팔다리를 길게 편 상태에서 상체와 두 다리를 동시에 V자로 접어 손끝으로 발끝을 터치합니다.',
+      '내려갈 때 허리가 뜨지 않게 천천히 컨트롤하며 복부 긴장을 유지하세요.'
+    ],
+    avoid: '다리를 완전히 펴기 힘들면 무릎을 살짝 굽히는 턱업(Tuck-up)으로 조절하세요.'
+  },
+  leg_raise: {
+    id: 'leg_raise',
+    name: '플로어 레그 레이즈',
+    en: 'Lying Straight Leg Raise',
+    category: '코어',
+    target: '하복부 · 고관절 굴곡근 · 엘싯 기초',
+    muscles: ['core'],
+    anim: 'leg_raise',
+    breath: '올릴 때 내쉬고 · 천천히 내릴 때 마시기',
+    cues: [
+      '누워서 허리를 바닥에 밀착하고 두 다리를 모아 90도 수직까지 들어 올렸다 바닥 직전까지 천천히 내립니다.',
+      '발뒤꿈치가 바닥에 닿기 직전에 멈추어 복근 긴장을 이어가세요.'
+    ],
+    avoid: '다리를 내릴 때 허리가 바닥에서 뜨면 손을 엉덩이 아래에 받치거나 내려가는 각도를 줄이세요.'
+  },
+  windshield_wiper: {
+    id: 'windshield_wiper',
+    name: '플로어 윈드실드 와이퍼',
+    en: 'Floor Windshield Wiper',
+    category: '코어',
+    target: '복사근 · 회전 코어 · 척추 안정',
+    muscles: ['core'],
+    anim: 'windshield_wiper',
+    breath: '중앙으로 끌어올릴 때 내쉬기',
+    cues: [
+      '누워 양팔을 T자로 바닥에 고정하고 두 다리를 수직으로 든 채, 자동차 와이퍼처럼 좌우로 천천히 기울입니다.',
+      '양쪽 어깨가 바닥에서 떨어지지 않는 범위까지 내렸다가 옆구리 힘으로 중앙으로 당겨옵니다.'
+    ],
+    avoid: '초급은 무릎을 90도로 굽힌 상태로 수행하면 허리 부담 없이 복사근을 강하게 자극할 수 있습니다.'
+  },
+  bicycle_crunch: {
+    id: 'bicycle_crunch',
+    name: '슬로우 바이시클 크런치',
+    en: 'Slow Bicycle Crunch',
+    category: '코어',
+    target: '복사근 · 복직근 전체',
+    muscles: ['core'],
+    anim: 'bicycle_crunch',
+    breath: '교차 수축할 때마다 "후!" 내쉬기',
+    cues: [
+      '손을 귀 옆에 가볍게 대고 반대쪽 어깨(팔꿈치)와 무릎을 천천히 교차시키며 반대 다리는 곧게 뻗습니다.',
+      '빠르게 흔들기보다 정점에서 0.5초 멈춰 옆구리를 확실히 쥐어짜세요.'
+    ],
+    avoid: '손으로 목을 세게 잡아당기지 말고 가슴을 회전시켜 올라오세요.'
+  },
+
+  // --- CALISTHENICS SKILLS & ANIMAL FLOW ---
+  l_sit: {
+    id: 'l_sit',
+    name: '플로어 턱 엘싯 (L-Sit 홀드)',
+    en: 'Tuck L-Sit / L-Sit Hold',
+    category: '스킬·플로우',
+    target: '코어 압축력 · 삼두 · 어깨 하강근 · 고관절',
+    muscles: ['core', 'arms', 'shoulders'],
+    anim: 'l_sit',
+    breath: '복압 유지하며 짧고 규칙적으로 호흡',
+    cues: [
+      '앉아 양손을 엉덩이 옆 바닥에 짚고, 어깨를 아래로 강하게 눌러 엉덩이와 두 발을 바닥에서 띄웁니다.',
+      '초·중급은 무릎을 가슴 쪽으로 접은 턱 엘싯(또는 한 발씩 번갈아 띄우기), 상급은 두 다리를 앞으로 쭉 펴 버팁니다.'
+    ],
+    avoid: '어깨가 귀로 으쓱 파묻히지 않게 손바닥으로 바닥을 끝까지 밀어내세요.'
+  },
+  crow_pose: {
+    id: 'crow_pose',
+    name: '크로우 포즈 (프로그 스탠드)',
+    en: 'Crow Pose / Frog Stand',
+    category: '스킬·플로우',
+    target: '손목·어깨 밸런스 · 코어 · 플란체/물구나무 입문',
+    muscles: ['shoulders', 'arms', 'core'],
+    anim: 'crow_pose',
+    breath: '시선 고정하고 차분하게 호흡',
+    cues: [
+      '쪼그려 앉아 양손을 어깨너비로 짚고 팔꿈치를 살짝 굽혀 정강이/무릎을 팔 뒤쪽(삼두)에 얹습니다.',
+      '시선을 손 앞 30cm 바닥에 두고 천천히 체중을 앞으로 옮겨 한 발씩(익숙해지면 두 발 모두) 띄워 균형을 잡습니다.'
+    ],
+    avoid: '고개를 숙여 발을 보면 앞으로 구르기 쉽습니다. 반드시 손보다 앞쪽 바닥을 바라보세요.'
+  },
+  bear_crawl: {
+    id: 'bear_crawl',
+    name: '베어 크롤 (비스트 워크)',
+    en: 'Bear Crawl / Beast Walk',
+    category: '스킬·플로우',
+    target: '전신 협응력 · 코어 · 어깨 · 대퇴사두',
+    muscles: ['core', 'shoulders', 'quads'],
+    anim: 'bear_crawl',
+    breath: '발걸음에 맞춰 리드미컬하게 호흡',
+    cues: [
+      '네발기기 자세에서 무릎만 바닥에서 5cm 띄우고, 왼손+오른발 / 오른손+왼발을 교차해 앞뒤로 2~3보씩 이동합니다.',
+      '등 위에 물컵을 올려놓은 것처럼 골반과 허리가 흔들리지 않게 수평을 유지하세요.'
+    ],
+    avoid: '엉덩이가 위로 너무 들리거나 무릎이 바닥에 닿지 않게 낮은 자세를 유지하세요.'
+  },
+  inchworm: {
+    id: 'inchworm',
+    name: '인치웜 워크아웃',
+    en: 'Inchworm Walkout',
+    category: '스킬·플로우',
+    target: '햄스트링 가동성 · 코어 · 어깨 · 전신 예열',
+    muscles: ['core', 'shoulders', 'glutes'],
+    anim: 'inchworm',
+    breath: '걸어나갈 때 내쉬고 · 일어설 때 마시기',
+    cues: [
+      '서서 상체를 숙여 바닥을 짚고 두 손으로 걸어나가 풀 플랭크 자세에서 1초 멈춥니다.',
+      '다시 손으로 발 쪽으로 걸어 돌아와 일어섭니다. (상급은 플랭크에서 푸시업 1회 추가!)'
+    ],
+    avoid: '플랭크 지점에서 허리가 아래로 처지지 않게 복부에 먼저 힘을 주세요.'
+  },
+
   // --- COOL-DOWN & MOBILITY ---
   child_pose: {
     id: 'child_pose',
@@ -526,42 +836,42 @@ export const INTENSITY_PRESETS = {
   intense: { id: 'intense', label: '강하게 (50/10)', workSec: 50, restSec: 10 }
 };
 
-// 6 Day Themes per Week + Day 7 Active Recovery
+// 6 Day Themes per Week + Day 7 Active Recovery — Rich Authentic Calisthenics Progression!
 const WEEKLY_TEMPLATES = {
   1: [
-    { tag: '전신', title: '전신 밸런스 기초', main: ['squat', 'pushup_knee', 'superman_pull', 'glute_bridge', 'plank', 'high_knees'] },
-    { tag: '상체·등', title: '상체 밀기 & 바른 자세', main: ['pushup_knee', 'superman_pull', 'tricep_dip', 'prone_ytw', 'deadbug', 'jumping_jack'] },
-    { tag: '하체·힙', title: '하체 탄력 & 둔근 기초', main: ['squat', 'lunge', 'sumo_squat', 'glute_bridge', 'calf_pulse', 'plank'] },
-    { tag: '코어', title: '심부 코어 & 허리 안정', main: ['deadbug', 'plank', 'glute_bridge', 'side_plank', 'russian_twist', 'mountain_climber'] },
-    { tag: '유산소', title: '전신 대사 리듬 서킷', main: ['squat', 'pushup_knee', 'superman_pull', 'lunge', 'plank', 'jumping_jack'] },
-    { tag: '전신+', title: '주말 전신 리캡 서킷', main: ['sumo_squat', 'pushup_knee', 'prone_ytw', 'lunge', 'deadbug', 'mountain_climber'] },
-    { tag: '회복', title: '액티브 리커버리 & 모빌리티', isRecovery: true, recovery: ['arm_circles', 'hip_hinge', 'cat_cow', 'child_pose', 'cobra', 'hamstring_stretch', 'figure_four', 'superman_pull', 'glute_bridge', 'child_pose'] }
+    { tag: '전신', title: '칼리스테닉스 기초 밸런스', main: ['squat', 'pushup_knee', 'scapula_pushup', 'superman_pull', 'plank', 'inchworm'] },
+    { tag: '상체·등', title: '밀기 기초 & 등 후면 깨우기', main: ['pushup_knee', 'floor_lat_pull', 'tricep_dip', 'reverse_snow_angel', 'scapula_pushup', 'reverse_plank'] },
+    { tag: '하체·힙', title: '하체 탄력 & 고관절 가동성', main: ['squat', 'cossack_squat', 'lunge', 'glute_bridge', 'calf_pulse', 'bear_crawl'] },
+    { tag: '코어', title: '체조 기초 코어 & 자세 안정', main: ['deadbug', 'plank', 'leg_raise', 'side_plank', 'bicycle_crunch', 'bear_crawl'] },
+    { tag: '스킬·대사', title: '애니멀 플로우 & 전신 대사', main: ['inchworm', 'sumo_squat', 'pushup_knee', 'reverse_snow_angel', 'bear_crawl', 'jumping_jack'] },
+    { tag: '전신+', title: '1주차 칼리스테닉스 종합', main: ['squat', 'scapula_pushup', 'floor_lat_pull', 'single_leg_bridge', 'deadbug', 'mountain_climber'] },
+    { tag: '회복', title: '액티브 리커버리 & 모빌리티', isRecovery: true, recovery: ['arm_circles', 'hip_hinge', 'cat_cow', 'child_pose', 'cobra', 'hamstring_stretch', 'figure_four', 'reverse_snow_angel', 'glute_bridge', 'child_pose'] }
   ],
   2: [
-    { tag: '전신', title: '전신 밸런스 스탠다드', main: ['tempo_squat', 'pushup', 'superman_pull', 'lunge', 'plank_tap', 'mountain_climber'] },
-    { tag: '상체·등', title: '가슴·어깨 & 등 라인', main: ['pushup', 'prone_ytw', 'pike_pushup', 'superman_pull', 'tricep_dip', 'plank_tap'] },
-    { tag: '하체·힙', title: '하체 볼륨 & 힙업 집중', main: ['tempo_squat', 'lunge', 'sumo_squat', 'glute_bridge', 'calf_pulse', 'jumping_jack'] },
-    { tag: '코어', title: '복근 & 옆구리 조각', main: ['plank_tap', 'deadbug', 'side_plank', 'russian_twist', 'hollow_hold', 'mountain_climber'] },
-    { tag: '유산소', title: '체지방 연소 전신 서킷', main: ['squat', 'pushup', 'superman_pull', 'lunge', 'plank', 'burpee'] },
-    { tag: '전신+', title: '2주차 종합 체형 서킷', main: ['tempo_squat', 'pushup', 'prone_ytw', 'glute_bridge', 'plank_tap', 'mountain_climber'] },
+    { tag: '전신', title: '스탠다드 전신 칼리스테닉스', main: ['tempo_squat', 'pushup', 'floor_lat_pull', 'cossack_squat', 'plank_tap', 'bear_crawl'] },
+    { tag: '상체·등', title: '힌두 푸시업 & 등 라인 조각', main: ['hindu_pushup', 'reverse_snow_angel', 'pike_pushup', 'floor_lat_pull', 'tricep_dip', 'reverse_plank'] },
+    { tag: '하체·힙', title: '편측 하체 & 둔근 볼륨 업', main: ['tempo_squat', 'cossack_squat', 'lunge', 'single_leg_bridge', 'sumo_squat', 'calf_pulse'] },
+    { tag: '코어', title: '레그레이즈 & 엘싯 입문', main: ['leg_raise', 'l_sit', 'side_plank', 'bicycle_crunch', 'hollow_hold', 'mountain_climber'] },
+    { tag: '스킬·대사', title: '스킬 입문 & 전신 컨디셔닝', main: ['crow_pose', 'inchworm', 'pushup', 'superman_pull', 'bear_crawl', 'burpee'] },
+    { tag: '전신+', title: '2주차 상·하체 균형 플로우', main: ['cossack_squat', 'hindu_pushup', 'prone_ytw', 'single_leg_bridge', 'plank_tap', 'mountain_climber'] },
     { tag: '회복', title: '전신 근막 이완 & 회복', isRecovery: true, recovery: ['arm_circles', 'cat_cow', 'hip_hinge', 'cobra', 'child_pose', 'figure_four', 'hamstring_stretch', 'prone_ytw', 'deadbug', 'child_pose'] }
   ],
   3: [
-    { tag: '전신', title: '전신 강도 업 서킷', main: ['tempo_squat', 'pushup', 'prone_ytw', 'lunge', 'plank_updown', 'mountain_climber'] },
-    { tag: '상체·등', title: '어깨·삼두 & 등 조각', main: ['pike_pushup', 'superman_pull', 'diamond_pushup', 'prone_ytw', 'tricep_dip', 'plank_updown'] },
-    { tag: '하체·힙', title: '파워 하체 & 둔근 강화', main: ['jump_squat', 'lunge', 'sumo_squat', 'glute_bridge', 'calf_pulse', 'mountain_climber'] },
-    { tag: '코어', title: '칼리스테닉스 코어 집중', main: ['hollow_hold', 'plank_updown', 'side_plank', 'russian_twist', 'plank_tap', 'mountain_climber'] },
-    { tag: '유산소', title: '고밀도 전신 컨디셔닝', main: ['jump_squat', 'pushup', 'superman_pull', 'lunge', 'plank_tap', 'burpee'] },
-    { tag: '전신+', title: '3주차 상·하체 복합 플로우', main: ['sumo_squat', 'diamond_pushup', 'prone_ytw', 'lunge', 'hollow_hold', 'burpee'] },
-    { tag: '회복', title: '관절 가동성 & 깊은 스트레칭', isRecovery: true, recovery: ['cat_cow', 'arm_circles', 'hip_hinge', 'child_pose', 'cobra', 'hamstring_stretch', 'figure_four', 'prone_ytw', 'glute_bridge', 'child_pose'] }
+    { tag: '전신', title: '아처 푸시업 & 전신 강도 업', main: ['archer_pushup', 'cossack_squat', 'floor_lat_pull', 'l_sit', 'plank_updown', 'bear_crawl'] },
+    { tag: '상체·등', title: '아처·파이크·다이아몬드 상체', main: ['archer_pushup', 'reverse_snow_angel', 'pike_pushup', 'diamond_pushup', 'floor_lat_pull', 'reverse_plank'] },
+    { tag: '하체·힙', title: '쉬림프 스쿼트 & 폭발 하체', main: ['shrimp_squat', 'jump_squat', 'cossack_squat', 'single_leg_bridge', 'lunge', 'calf_pulse'] },
+    { tag: '코어', title: '브이업·와이퍼 체조 코어', main: ['v_up', 'windshield_wiper', 'l_sit', 'hollow_hold', 'plank_updown', 'bicycle_crunch'] },
+    { tag: '스킬·대사', title: '크로우·엘싯 스킬 & 버피', main: ['crow_pose', 'l_sit', 'explosive_pushup', 'reverse_snow_angel', 'inchworm', 'burpee'] },
+    { tag: '전신+', title: '3주차 칼리스테닉스 컴플렉스', main: ['hindu_pushup', 'shrimp_squat', 'floor_lat_pull', 'windshield_wiper', 'crow_pose', 'burpee'] },
+    { tag: '회복', title: '관절 가동성 & 깊은 스트레칭', isRecovery: true, recovery: ['cat_cow', 'arm_circles', 'hip_hinge', 'child_pose', 'cobra', 'hamstring_stretch', 'figure_four', 'reverse_snow_angel', 'glute_bridge', 'child_pose'] }
   ],
   4: [
-    { tag: '전신', title: '4주차 마스터 전신 A', main: ['jump_squat', 'diamond_pushup', 'superman_pull', 'lunge', 'plank_updown', 'burpee'] },
-    { tag: '상체·등', title: '상체 완성 & 자세교정', main: ['pike_pushup', 'prone_ytw', 'diamond_pushup', 'superman_pull', 'tricep_dip', 'hollow_hold'] },
-    { tag: '하체·힙', title: '하체 피크 & 탄력 완성', main: ['jump_squat', 'tempo_squat', 'lunge', 'sumo_squat', 'glute_bridge', 'calf_pulse'] },
-    { tag: '코어', title: '강철 코어 올인원', main: ['hollow_hold', 'plank_updown', 'plank_tap', 'side_plank', 'russian_twist', 'mountain_climber'] },
-    { tag: '유산소', title: '전신 폭발 메타볼릭', main: ['jump_squat', 'pushup', 'superman_pull', 'lunge', 'plank_updown', 'burpee'] },
-    { tag: '전신+', title: '4주차 토탈 스트렝스', main: ['tempo_squat', 'pike_pushup', 'prone_ytw', 'lunge', 'hollow_hold', 'burpee'] },
+    { tag: '전신', title: '4주차 마스터 플란체·피스톨', main: ['pseudo_planche_pushup', 'pistol_squat', 'floor_lat_pull', 'l_sit', 'v_up', 'burpee'] },
+    { tag: '상체·등', title: '상체 스킬 완성 (슈도·아처)', main: ['pseudo_planche_pushup', 'archer_pushup', 'reverse_snow_angel', 'explosive_pushup', 'pike_pushup', 'reverse_plank'] },
+    { tag: '하체·힙', title: '피스톨·쉬림프·코삭 하체 완성', main: ['pistol_squat', 'shrimp_squat', 'cossack_squat', 'jump_squat', 'single_leg_bridge', 'calf_pulse'] },
+    { tag: '코어', title: '강철 체조 코어 올인원', main: ['l_sit', 'v_up', 'windshield_wiper', 'hollow_hold', 'leg_raise', 'plank_updown'] },
+    { tag: '스킬·대사', title: '스킬 밸런스 & 폭발 컨디셔닝', main: ['crow_pose', 'explosive_pushup', 'pistol_squat', 'floor_lat_pull', 'bear_crawl', 'burpee'] },
+    { tag: '전신+', title: '4주차 토탈 칼리스테닉스', main: ['pseudo_planche_pushup', 'cossack_squat', 'hindu_pushup', 'v_up', 'l_sit', 'burpee'] },
     { tag: '회복', title: '파이널 전 액티브 리커버리', isRecovery: true, recovery: ['arm_circles', 'cat_cow', 'hip_hinge', 'child_pose', 'cobra', 'figure_four', 'hamstring_stretch', 'superman_pull', 'deadbug', 'child_pose'] }
   ]
 };
@@ -590,10 +900,10 @@ export const MONTH_PLAN = (() => {
         day: 29,
         week: 4,
         tag: '리허설',
-        title: '전신 밸런스 피크 플로우',
+        title: '칼리스테닉스 스킬 피크 리허설',
         isRecovery: false,
         warmup: ['arm_circles', 'hip_hinge', 'high_knees'],
-        main: ['tempo_squat', 'pushup', 'prone_ytw', 'lunge', 'plank_tap', 'mountain_climber'],
+        main: ['archer_pushup', 'cossack_squat', 'floor_lat_pull', 'l_sit', 'v_up', 'bear_crawl'],
         recovery: [],
         cooldown: ['child_pose', 'cobra', 'hamstring_stretch']
       });
@@ -602,10 +912,10 @@ export const MONTH_PLAN = (() => {
         day: 30,
         week: 4,
         tag: '파이널',
-        title: '30일 완주 파이널 챌린지!',
+        title: '30일 칼리스테닉스 마스터 파이널!',
         isRecovery: false,
         warmup: ['arm_circles', 'hip_hinge', 'high_knees'],
-        main: ['jump_squat', 'pushup', 'superman_pull', 'lunge', 'hollow_hold', 'burpee'],
+        main: ['pseudo_planche_pushup', 'pistol_squat', 'reverse_snow_angel', 'crow_pose', 'l_sit', 'burpee'],
         recovery: [],
         cooldown: ['child_pose', 'cobra', 'figure_four']
       });
