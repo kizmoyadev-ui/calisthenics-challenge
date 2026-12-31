@@ -4,8 +4,8 @@
 // - Camera angle presets (45° / 정면 / 측면 / 위 / 자동회전) built into every stage
 // - Grounded 3D exercise mat, projected floor shadow, 3D shaded limbs, and active muscle glow
 
-import { KB_ANIMATIONS } from './kb_animations.js?v=12';
-import { BW_EXTRA_ANIMATIONS } from './bw_extra_animations.js?v=12';
+import { KB_ANIMATIONS } from './kb_animations.js?v=13';
+import { BW_EXTRA_ANIMATIONS } from './bw_extra_animations.js?v=13';
 
 const DEG = Math.PI / 180;
 
