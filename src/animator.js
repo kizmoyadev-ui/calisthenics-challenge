@@ -51,7 +51,7 @@ export const ANIMATIONS = {
     cycleMs: 1800,
     targetY: 0.85,
     dist: 3.45,
-    defaultYaw: 0.45,
+    defaultYaw: -1.2,
     frames: [
       STAND({
         elL: [0.06, 1.37, 0.48], wrL: [0.10, 1.37, 0.74],
@@ -169,7 +169,7 @@ export const ANIMATIONS = {
     cycleMs: 2200,
     targetY: 0.78,
     dist: 3.45,
-    defaultYaw: 0.35,
+    defaultYaw: -1.25,
     frames: [
       makePose({
         pelvis: [0, 0.84, 0], chest: [0, 1.26, 0], neck: [0, 1.38, 0], head: [0, 1.52, 0],
@@ -443,8 +443,8 @@ export const ANIMATIONS = {
     cycleMs: 3200,
     targetY: 0.20,
     dist: 3.15,
-    defaultYaw: -0.5,
-    defaultPitch: 0.72,
+    defaultYaw: -0.65,
+    defaultPitch: 0.98,
     frames: [
       makePose({
         head: [0.68, 0.24, 0], neck: [0.54, 0.20, 0], chest: [0.42, 0.18, 0], pelvis: [-0.04, 0.09, 0],
@@ -508,7 +508,7 @@ export const ANIMATIONS = {
     cycleMs: 2200,
     targetY: 0.36,
     dist: 3.15,
-    defaultYaw: 0.48,
+    defaultYaw: -1.05,
     frames: [
       makePose({
         head: [0.80, 0.62, 0], neck: [0.66, 0.57, 0], chest: [0.54, 0.53, 0], pelvis: [0.10, 0.40, 0],
@@ -663,7 +663,7 @@ export const ANIMATIONS = {
     cycleMs: 1450,
     targetY: 0.42,
     dist: 2.95,
-    defaultYaw: 0.42,
+    defaultYaw: -1.1,
     frames: [
       makePose({
         head: [-0.36, 0.72, 0.04], neck: [-0.28, 0.59, 0.03], chest: [-0.20, 0.48, 0.02], pelvis: [0.04, 0.14, 0],
@@ -718,7 +718,7 @@ export const ANIMATIONS = {
     cycleMs: 980,
     targetY: 0.90,
     dist: 3.6,
-    defaultYaw: 0.35,
+    defaultYaw: -1.25,
     frames: [
       STAND({
         hipL: [0, 0.90, 0.09], knL: [0.01, 0.48, 0.09], anL: [0, 0.06, 0.08],
@@ -866,7 +866,7 @@ export const ANIMATIONS = {
     cycleMs: 3400,
     targetY: 0.28,
     dist: 2.95,
-    defaultYaw: 0.42,
+    defaultYaw: -0.95,
     frames: [
       makePose({
         head: [-0.66, 0.13, 0], neck: [-0.52, 0.10, 0], chest: [-0.38, 0.10, 0], pelvis: [0.06, 0.11, 0],
@@ -894,7 +894,7 @@ export const ANIMATIONS = {
     cycleMs: 3600,
     targetY: 0.85,
     dist: 3.45,
-    defaultYaw: 0.35,
+    defaultYaw: -1.15,
     frames: [
       STAND({ phase: '코로 깊게 들이마시기', breath: '들이마시기' }),
       STAND({
@@ -908,10 +908,11 @@ export const ANIMATIONS = {
 };
 
 const CAMERA_PRESETS = {
-  quarter: { label: '45°', yaw: -0.62, pitch: 0.34 },
-  front: { label: '정면', yaw: 1.57, pitch: 0.22 },
-  side: { label: '측면', yaw: 0.0, pitch: 0.22 },
-  top: { label: '위', yaw: -0.45, pitch: 1.25 }
+  quarter: { label: '45°', yaw: -0.78, pitch: 0.38 },
+  front: { label: '정면', yaw: -1.57, pitch: 0.22 },
+  side: { label: '측면', yaw: 0.0, pitch: 0.20 },
+  back: { label: '후면', yaw: 1.57, pitch: 0.24 },
+  top: { label: '위', yaw: -0.55, pitch: 1.48 }
 };
 
 function lerp(a, b, t) {
@@ -959,8 +960,9 @@ export class ExerciseAnimator {
     this._lastPhaseText = '';
 
     // 3D Orbit Camera state
-    this.yaw = -0.62;
-    this.pitch = 0.34;
+    this.yaw = -0.78;
+    this.pitch = 0.38;
+    this.zoom = 1.0;
     this.targetYaw = null;
     this.targetPitch = null;
     this.velYaw = 0;
@@ -970,6 +972,8 @@ export class ExerciseAnimator {
     this.hasInteracted = false;
     this.lastPtrX = 0;
     this.lastPtrY = 0;
+    this.activePointers = new Map();
+    this.lastPinchDist = null;
 
     this._initDom();
     this._bindInteractions();
@@ -989,6 +993,7 @@ export class ExerciseAnimator {
           <button type="button" data-cam="quarter" style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px; border:1px solid var(--border); background:var(--card); color:var(--foreground); cursor:pointer;">45°</button>
           <button type="button" data-cam="front" style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px; border:1px solid var(--border); background:var(--card); color:var(--foreground); cursor:pointer;">정면</button>
           <button type="button" data-cam="side" style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px; border:1px solid var(--border); background:var(--card); color:var(--foreground); cursor:pointer;">측면</button>
+          <button type="button" data-cam="back" style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px; border:1px solid var(--border); background:var(--card); color:var(--foreground); cursor:pointer;">후면</button>
           <button type="button" data-cam="top" style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px; border:1px solid var(--border); background:var(--card); color:var(--foreground); cursor:pointer;">위</button>
           <button type="button" data-cam="auto" style="font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px; border:1px solid var(--border); background:var(--card); color:var(--muted-foreground); cursor:pointer;">자동회전</button>
         </div>
@@ -1002,7 +1007,11 @@ export class ExerciseAnimator {
 
   _bindInteractions() {
     const c = this.canvas;
+    const MIN_PITCH = -0.18;
+    const MAX_PITCH = 1.54; // ~88.2° near straight top-down bird's-eye view!
+
     const onDown = (e) => {
+      this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.dragging = true;
       this.autoRotate = false;
       this.targetYaw = null;
@@ -1011,6 +1020,7 @@ export class ExerciseAnimator {
       this.velPitch = 0;
       this.lastPtrX = e.clientX;
       this.lastPtrY = e.clientY;
+      this.lastPinchDist = null;
       c.style.cursor = 'grabbing';
       if (!this.hasInteracted) {
         this.hasInteracted = true;
@@ -1022,23 +1032,46 @@ export class ExerciseAnimator {
 
     const onMove = (e) => {
       if (!this.dragging) return;
+      if (this.activePointers.has(e.pointerId)) {
+        this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+
+      // Two-finger pinch zoom on touch devices
+      if (this.activePointers.size === 2) {
+        const pts = Array.from(this.activePointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (this.lastPinchDist !== null && dist > 10) {
+          const factor = dist / this.lastPinchDist;
+          this.zoom = Math.max(0.7, Math.min(1.8, this.zoom * factor));
+        }
+        this.lastPinchDist = dist;
+        return;
+      }
+
       const dx = e.clientX - this.lastPtrX;
       const dy = e.clientY - this.lastPtrY;
       this.lastPtrX = e.clientX;
       this.lastPtrY = e.clientY;
 
-      const dYaw = dx * 0.011;
-      const dPitch = dy * 0.009;
+      const dYaw = dx * 0.012;
+      const dPitch = dy * 0.011;
       this.yaw += dYaw;
-      this.pitch = Math.max(0.06, Math.min(1.38, this.pitch + dPitch));
+      this.pitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, this.pitch + dPitch));
       this.velYaw = dYaw;
       this.velPitch = dPitch;
     };
 
     const onUp = (e) => {
-      if (!this.dragging) return;
-      this.dragging = false;
-      c.style.cursor = 'grab';
+      this.activePointers.delete(e.pointerId);
+      this.lastPinchDist = null;
+      if (this.activePointers.size === 0) {
+        this.dragging = false;
+        c.style.cursor = 'grab';
+      } else {
+        const rem = Array.from(this.activePointers.values())[0];
+        this.lastPtrX = rem.x;
+        this.lastPtrY = rem.y;
+      }
       try { c.releasePointerCapture(e.pointerId); } catch (_) {}
     };
 
@@ -1046,6 +1079,13 @@ export class ExerciseAnimator {
     c.addEventListener('pointermove', onMove);
     c.addEventListener('pointerup', onUp);
     c.addEventListener('pointercancel', onUp);
+    c.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      this.zoom = Math.max(0.7, Math.min(1.8, this.zoom * (e.deltaY > 0 ? 0.93 : 1.07)));
+    }, { passive: false });
+    c.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+    }, { passive: false });
 
     this.camBar.querySelectorAll('[data-cam]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1085,8 +1125,8 @@ export class ExerciseAnimator {
 
     // Smoothly frame ideal angle if user hasn't manually turned it
     if (!this.hasInteracted && !this.autoRotate) {
-      this.targetYaw = def.defaultYaw !== undefined ? def.defaultYaw : -0.62;
-      this.targetPitch = def.defaultPitch !== undefined ? def.defaultPitch : 0.34;
+      this.targetYaw = def.defaultYaw !== undefined ? def.defaultYaw : -0.78;
+      this.targetPitch = def.defaultPitch !== undefined ? def.defaultPitch : 0.38;
     }
     this._render(0);
   }
@@ -1127,7 +1167,7 @@ export class ExerciseAnimator {
           }
         } else {
           this.yaw += this.velYaw;
-          this.pitch = Math.max(0.06, Math.min(1.38, this.pitch + this.velPitch));
+          this.pitch = Math.max(-0.18, Math.min(1.54, this.pitch + this.velPitch));
           this.velYaw *= 0.91;
           this.velPitch *= 0.91;
           if (Math.abs(this.velYaw) < 0.0004) this.velYaw = 0;
@@ -1191,21 +1231,23 @@ export class ExerciseAnimator {
     for (const k of keys) J[k] = lerp3(fA[k], fB[k], localT);
 
     const targetY = def.targetY !== undefined ? def.targetY : 0.72;
-    const camDist = def.dist !== undefined ? def.dist : 3.4;
+    const camDist = (def.dist !== undefined ? def.dist : 3.4) / this.zoom;
     const focal = Math.min(w, h) * 1.48;
     const cosY = Math.cos(this.yaw);
     const sinY = Math.sin(this.yaw);
     const cosP = Math.cos(this.pitch);
     const sinP = Math.sin(this.pitch);
 
+    // Exact right-handed orbit camera looking DOWN from +pitch overhead:
+    // +pitch elevates camera above target so head (dy > 0) is CLOSER (smaller cz) and drawn on top!
     const project = (pt) => {
       const dx = pt[0];
       const dy = pt[1] - targetY;
       const dz = pt[2];
       const rx = dx * cosY - dz * sinY;
       const rz = dx * sinY + dz * cosY;
-      const ry = dy * cosP - rz * sinP;
-      const cz = dy * sinP + rz * cosP + camDist;
+      const ry = dy * cosP + rz * sinP;
+      const cz = -dy * sinP + rz * cosP + camDist;
       const sc = focal / Math.max(0.45, cz);
       return { x: w * 0.5 + rx * sc, y: h * 0.53 - ry * sc, z: cz, sc };
     };
