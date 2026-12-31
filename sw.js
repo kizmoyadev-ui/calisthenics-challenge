@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calisthenics-15m-v3';
+const CACHE_NAME = 'calisthenics-15m-v4';
 const ASSETS = [
   './',
   './index.html',
