@@ -1,21 +1,57 @@
 import {
-  EXERCISES,
+  EXERCISES as BW_EXERCISES,
   WEEK_CONFIG,
   INTENSITY_PRESETS,
-  MONTH_PLAN,
-  buildDayTimeline
-} from './data/program.js';
+  MONTH_PLAN as BW_MONTH_PLAN,
+  buildDayTimeline as buildBwDayTimeline
+} from './data/program.js?v=10';
+import {
+  KB_EXERCISES,
+  KB_MONTH_PLAN,
+  buildKbDayTimeline
+} from './data/kettlebell.js?v=10';
 import {
   loadLocalSync,
   loadFromIndexedDb,
   saveDual,
   clearAllStorage,
   requestPersistentStorage
-} from './storage.js?v=9';
-import { ExerciseAnimator } from './animator.js?v=9';
+} from './storage.js?v=10';
+import { ExerciseAnimator } from './animator.js?v=10';
 
-const APP_VERSION = 'v1.9';
+const APP_VERSION = 'v2.0';
 const TOTAL_SEC = 900;
+
+const PROGRAMS = {
+  bw: {
+    id: 'bw',
+    title: '15분 칼리스테닉스 챌린지',
+    shortLabel: '맨몸 15분',
+    exercises: BW_EXERCISES,
+    monthPlan: BW_MONTH_PLAN,
+    buildTimeline: buildBwDayTimeline,
+    defaultLibEx: 'squat',
+    storageField: 'months'
+  },
+  kb: {
+    id: 'kb',
+    title: '15분 싱글 케틀벨 챌린지',
+    shortLabel: '케틀벨 15분',
+    exercises: KB_EXERCISES,
+    monthPlan: KB_MONTH_PLAN,
+    buildTimeline: buildKbDayTimeline,
+    defaultLibEx: 'kb_swing_r',
+    storageField: 'kbMonths'
+  }
+};
+
+function getProgram() {
+  return PROGRAMS[appState.program] || PROGRAMS.bw;
+}
+
+function getAllExerciseById(exId) {
+  return getProgram().exercises[exId] || KB_EXERCISES[exId] || BW_EXERCISES[exId] || null;
+}
 
 // =========================================================================
 // 1. MULTI-USER PROFILE STORE (localStorage + IndexedDB Dual Layer)
@@ -60,24 +96,26 @@ function getActiveProfile() {
   return store.profiles[firstId];
 }
 
-function getActiveMonthsMap() {
-  const prof = getActiveProfile();
+function getActiveMonthsMap(programId = null, profileObj = null) {
+  const prof = profileObj || getActiveProfile();
   if (!prof) return {};
-  if (!prof.months) prof.months = {};
-  return prof.months;
+  const field = (PROGRAMS[programId || appState.program] || PROGRAMS.bw).storageField;
+  if (!prof[field]) prof[field] = {};
+  return prof[field];
 }
 
-function ensureMonth(monthKey, profileObj = null) {
+function ensureMonth(monthKey, profileObj = null, programId = null) {
   const prof = profileObj || getActiveProfile();
   if (!prof) return { completedDays: {}, checkedSteps: {} };
-  if (!prof.months) prof.months = {};
-  if (!prof.months[monthKey]) {
-    prof.months[monthKey] = {
+  const field = (PROGRAMS[programId || appState.program] || PROGRAMS.bw).storageField;
+  if (!prof[field]) prof[field] = {};
+  if (!prof[field][monthKey]) {
+    prof[field][monthKey] = {
       completedDays: {},
       checkedSteps: {}
     };
   }
-  return prof.months[monthKey];
+  return prof[field][monthKey];
 }
 
 function getSuggestedDay(monthKey) {
@@ -88,14 +126,16 @@ function getSuggestedDay(monthKey) {
   return 30;
 }
 
-function createProfile(name, avatar = '🔥', initialMonths = null, initialIntensity = 'auto', fixedId = null) {
+function createProfile(name, avatar = '🔥', initialMonths = null, initialIntensity = 'auto', fixedId = null, initialKbMonths = null) {
   const id = fixedId && !store.profiles[fixedId] ? fixedId : makeProfileId();
   store.profiles[id] = {
     id,
     name: name.trim(),
     avatar: avatar || '🔥',
     intensity: initialIntensity || 'auto',
-    months: initialMonths ? JSON.parse(JSON.stringify(initialMonths)) : {}
+    activeProgram: 'bw',
+    months: initialMonths ? JSON.parse(JSON.stringify(initialMonths)) : {},
+    kbMonths: initialKbMonths ? JSON.parse(JSON.stringify(initialKbMonths)) : {}
   };
   store.activeProfileId = id;
   store.legacyMonths = null;
@@ -108,8 +148,10 @@ function selectProfile(profileId) {
   store.activeProfileId = profileId;
   saveStore();
   const prof = getActiveProfile();
+  appState.program = (prof && prof.activeProgram) || appState.program || 'bw';
   appState.intensity = (prof && prof.intensity) || 'auto';
   appState.selectedDay = getSuggestedDay(appState.monthKey);
+  syncProgramButtons();
   renderCurrentView();
 }
 
@@ -258,14 +300,16 @@ const initialMonth = getCurrentMonthKey();
 const initProfile = getActiveProfile();
 
 const appState = {
+  program: (initProfile && initProfile.activeProgram) || 'bw',
   activeNav: 'today',
   monthKey: initialMonth,
-  selectedDay: getSuggestedDay(initialMonth),
+  selectedDay: 1,
   intensity: (initProfile && initProfile.intensity) || 'auto',
   importMode: 'merge',
   onboardMode: 'first', // 'first' | 'add' | 'rename'
   onboardAvatar: '🔥',
   renameProfileId: null,
+  modalExerciseId: null,
   soundOn: true,
   voiceOn: false,
   todaySpeed: 1.0,
@@ -284,6 +328,8 @@ const appState = {
   finished: false,
   timerId: null
 };
+appState.selectedDay = getSuggestedDay(initialMonth);
+appState.libExerciseId = getProgram().defaultLibEx;
 
 let todayAnimator = null;
 let libAnimator = null;
@@ -380,9 +426,10 @@ function renderProfileManager() {
 
   listEl.innerHTML = profiles.map((p) => {
     const isCurrent = active && p.id === active.id;
-    const mo = (p.months && p.months[appState.monthKey]) || { completedDays: {} };
+    const progMap = getActiveMonthsMap(appState.program, p);
+    const mo = progMap[appState.monthKey] || { completedDays: {} };
     const done = Object.values(mo.completedDays || {}).filter(Boolean).length;
-    const totalDone = countAllCompletedDays(p.months || {});
+    const totalDone = countAllCompletedDays(p.months || {}) + countAllCompletedDays(p.kbMonths || {});
     return `
       <div class="subcard" style="display:flex; align-items:center; justify-content:space-between; gap:8px; ${isCurrent ? 'border-color:var(--primary);' : ''}">
         <button data-select-profile="${p.id}" style="flex:1; background:none; border:none; color:var(--foreground); text-align:left; cursor:pointer; display:flex; align-items:center; gap:10px; padding:2px 0;">
@@ -461,6 +508,29 @@ function applyTheme(theme) {
   updateMetaThemeColor();
 }
 
+function syncProgramButtons() {
+  document.querySelectorAll('[data-program]').forEach((b) => {
+    b.setAttribute('data-active', String(b.getAttribute('data-program') === appState.program));
+  });
+  const titleEl = document.getElementById('hdr-app-title');
+  if (titleEl) titleEl.textContent = getProgram().title;
+}
+
+function switchProgram(programId) {
+  if (!PROGRAMS[programId] || appState.program === programId) return;
+  appState.program = programId;
+  const prof = getActiveProfile();
+  if (prof) {
+    prof.activeProgram = programId;
+    saveStore();
+  }
+  appState.selectedDay = getSuggestedDay(appState.monthKey);
+  appState.libCategory = '전체';
+  appState.libExerciseId = getProgram().defaultLibEx;
+  syncProgramButtons();
+  renderCurrentView();
+}
+
 function renderHeader() {
   const prof = getActiveProfile();
   const m = ensureMonth(appState.monthKey);
@@ -469,6 +539,7 @@ function renderHeader() {
   document.getElementById('hdr-progress-badge').textContent = `${doneCount} / 30일`;
   const verEl = document.getElementById('hdr-version-badge');
   if (verEl) verEl.textContent = APP_VERSION;
+  syncProgramButtons();
 
   const pill = document.getElementById('btn-profile-pill');
   if (pill) {
@@ -501,15 +572,16 @@ function switchNav(navId) {
 // =========================================================================
 function renderToday() {
   renderHeader();
+  const prog = getProgram();
   const prof = getActiveProfile();
-  const plan = MONTH_PLAN[appState.selectedDay - 1];
+  const plan = prog.monthPlan[appState.selectedDay - 1];
   const weekCfg = WEEK_CONFIG[plan.week];
   const m = ensureMonth(appState.monthKey);
   const dayKey = String(plan.day);
   const isDayDone = !!m.completedDays[dayKey];
   const checkedMap = m.checkedSteps[dayKey] || {};
 
-  const timeline = buildDayTimeline(plan.day, appState.intensity);
+  const timeline = prog.buildTimeline(plan.day, appState.intensity);
   const actionable = getActionableSteps(timeline);
   const doneSteps = actionable.filter((s) => checkedMap[s.stepKey]).length;
 
@@ -526,8 +598,8 @@ function renderToday() {
     ? '총 15분 00초 · 액티브 리커버리 10동작 (75초 이완 / 15초 전환)'
     : `총 15분 00초 · 6동작 × 2라운드 · 운동 ${wSec}초 / 휴식 ${rSec}초`;
 
-  const leadId = plan.isRecovery ? plan.recovery[2] : plan.main[0];
-  const leadEx = EXERCISES[leadId];
+  const leadId = plan.isRecovery ? plan.recovery[0] : plan.main[0];
+  const leadEx = prog.exercises[leadId] || getAllExerciseById(leadId);
   if (!todayAnimator) {
     todayAnimator = new ExerciseAnimator(document.getElementById('today-anim-box'), {
       speed: appState.todaySpeed,
@@ -592,20 +664,30 @@ function renderToday() {
     }
 
     const checked = !!checkedMap[step.stepKey];
+    const handPill = step.hand === 'right'
+      ? '<span class="pill" style="padding:1px 6px; font-size:11px; border-color:var(--warning); color:var(--warning);">오른손</span>'
+      : step.hand === 'left'
+        ? '<span class="pill" style="padding:1px 6px; font-size:11px; border-color:var(--primary); color:var(--primary);">왼손</span>'
+        : step.hand === 'both'
+          ? '<span class="pill" style="padding:1px 6px; font-size:11px;">양손</span>'
+          : step.hand === 'alt'
+            ? '<span class="pill" style="padding:1px 6px; font-size:11px;">교대</span>'
+            : '';
+
     html += `
       <div class="ex-item" data-done="${checked}">
         <button class="check-btn" data-check-key="${step.stepKey}" data-checked="${checked}" aria-label="${step.title} 완료 체크">
           ${checked ? '✓' : ''}
         </button>
         <div style="flex:1; min-width:0; cursor:pointer;" data-open-ex="${step.exerciseId}">
-          <div style="font-size:13.5px; font-weight:700; ${checked ? 'text-decoration:line-through; opacity:0.75;' : ''}">
-            ${step.title}
+          <div style="font-size:13.5px; font-weight:700; display:flex; align-items:center; gap:5px; flex-wrap:wrap; ${checked ? 'text-decoration:line-through; opacity:0.75;' : ''}">
+            <span>${step.title}</span>${handPill}
           </div>
           <div class="muted" style="font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
             ${step.duration}초 · ${step.target}
           </div>
         </div>
-        <button class="btn btn-sm" data-open-ex="${step.exerciseId}">자세 ▶</button>
+        <button class="btn btn-sm" data-open-ex="${step.exerciseId}">3D ▶</button>
       </div>
     `;
   });
@@ -636,6 +718,7 @@ function renderToday() {
 // =========================================================================
 function renderMonthView() {
   renderHeader();
+  const prog = getProgram();
   const prof = getActiveProfile();
   const m = ensureMonth(appState.monthKey);
   const doneCount = Object.values(m.completedDays).filter(Boolean).length;
@@ -643,17 +726,17 @@ function renderMonthView() {
 
   document.getElementById('month-label').textContent = formatMonthLabel(appState.monthKey);
   document.getElementById('month-sub').textContent = prof
-    ? `${prof.avatar || '🔥'} ${prof.name}님의 30일 챌린지`
-    : '매달 새롭게 진행하는 30일 챌린지';
+    ? `${prof.avatar || '🔥'} ${prof.name}님의 ${prog.shortLabel} 30일 챌린지`
+    : `${prog.shortLabel} 30일 챌린지`;
   document.getElementById('month-progress-fill').style.width = `${pct}%`;
   document.getElementById('month-summary-left').textContent = `${doneCount} / 30일 완주 (${pct}%)`;
 
   const weeksBox = document.getElementById('month-weeks-container');
   const groups = [
-    { label: WEEK_CONFIG[1].title, days: MONTH_PLAN.slice(0, 7) },
-    { label: WEEK_CONFIG[2].title, days: MONTH_PLAN.slice(7, 14) },
-    { label: WEEK_CONFIG[3].title, days: MONTH_PLAN.slice(14, 21) },
-    { label: WEEK_CONFIG[4].title, days: MONTH_PLAN.slice(21, 30) }
+    { label: WEEK_CONFIG[1].title, days: prog.monthPlan.slice(0, 7) },
+    { label: WEEK_CONFIG[2].title, days: prog.monthPlan.slice(7, 14) },
+    { label: WEEK_CONFIG[3].title, days: prog.monthPlan.slice(14, 21) },
+    { label: WEEK_CONFIG[4].title, days: prog.monthPlan.slice(21, 30) }
   ];
 
   weeksBox.innerHTML = groups.map((g) => `
@@ -683,11 +766,11 @@ function renderMonthView() {
     });
   });
 
-  const plan = MONTH_PLAN[appState.selectedDay - 1];
+  const plan = prog.monthPlan[appState.selectedDay - 1];
   const isDone = !!m.completedDays[String(plan.day)];
   const preview = document.getElementById('month-day-preview');
   const exIds = plan.isRecovery ? plan.recovery.slice(0, 6) : plan.main;
-  const exNames = exIds.map((id) => EXERCISES[id].name);
+  const exNames = exIds.map((id) => (prog.exercises[id] || getAllExerciseById(id)).name);
 
   preview.innerHTML = `
     <div class="row-between">
@@ -738,7 +821,9 @@ function renderLibraryView() {
   }
 
   libAnimator.setPaused(false);
-  const ex = EXERCISES[appState.libExerciseId] || EXERCISES.squat;
+  const prog = getProgram();
+  const ex = prog.exercises[appState.libExerciseId] || prog.exercises[prog.defaultLibEx];
+  appState.libExerciseId = ex.id;
   libAnimator.setExercise(ex.anim, ex.muscles);
   libAnimator.setSpeed(appState.libSpeed);
   document.getElementById('btn-lib-speed').textContent = `${appState.libSpeed.toFixed(1)}x`;
@@ -760,7 +845,7 @@ function renderLibraryView() {
     });
   });
 
-  const items = Object.values(EXERCISES).filter((e) => e.id !== 'rest' && (appState.libCategory === '전체' || e.category === appState.libCategory));
+  const items = Object.values(prog.exercises).filter((e) => e.id !== 'rest' && (appState.libCategory === '전체' || e.category === appState.libCategory));
   const listEl = document.getElementById('lib-list');
   listEl.innerHTML = items.map((e) => `
     <button class="btn" data-lib-ex="${e.id}"
@@ -848,8 +933,9 @@ function renderStatsView() {
 // 10. POSTURE DETAIL MODAL
 // =========================================================================
 function openDetailModal(exId) {
-  const ex = EXERCISES[exId];
+  const ex = getAllExerciseById(exId);
   if (!ex) return;
+  appState.modalExerciseId = ex.id;
   document.getElementById('detail-modal').classList.remove('hidden');
 
   if (!modalAnimator) {
@@ -864,6 +950,21 @@ function openDetailModal(exId) {
   modalAnimator.setPaused(false);
   modalAnimator.setExercise(ex.anim, ex.muscles);
   modalAnimator.setSpeed(appState.modalSpeed);
+
+  const flipBtn = document.getElementById('btn-modal-flip-hand');
+  const counterpartId = ex.id.endsWith('_r')
+    ? `${ex.id.slice(0, -2)}_l`
+    : ex.id.endsWith('_l')
+      ? `${ex.id.slice(0, -2)}_r`
+      : null;
+  if (flipBtn) {
+    if (counterpartId && getAllExerciseById(counterpartId)) {
+      flipBtn.textContent = ex.id.endsWith('_r') ? '왼손 보기 ⇄' : '오른손 보기 ⇄';
+      flipBtn.classList.remove('hidden');
+    } else {
+      flipBtn.classList.add('hidden');
+    }
+  }
 
   document.getElementById('btn-modal-speed').textContent = `${appState.modalSpeed.toFixed(1)}x`;
   document.getElementById('modal-ex-name').textContent = ex.name;
@@ -887,7 +988,7 @@ function openWorkoutPlayer() {
     return;
   }
   unlockAudio();
-  appState.steps = buildDayTimeline(appState.selectedDay, appState.intensity);
+  appState.steps = getProgram().buildTimeline(appState.selectedDay, appState.intensity);
   appState.stepIdx = 0;
   appState.remSec = appState.steps[0].duration;
   appState.stepEndTs = null;
@@ -1098,17 +1199,18 @@ function buildBackupPayload() {
   const prof = getActiveProfile();
   return {
     app: 'calisthenics-15m',
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     profile: prof ? {
       id: prof.id,
       name: prof.name,
       avatar: prof.avatar || '🔥',
       intensity: prof.intensity || 'auto',
-      months: prof.months || {}
+      months: prof.months || {},
+      kbMonths: prof.kbMonths || {}
     } : null,
-    // Keep top-level months mirror for backward compatibility
     months: (prof && prof.months) || {},
+    kbMonths: (prof && prof.kbMonths) || {},
     intensity: (prof && prof.intensity) || 'auto',
     theme: store.theme || 'system'
   };
@@ -1141,10 +1243,10 @@ function parseIncomingBackup(rawText) {
   return parsed;
 }
 
-function mergeMonthsInto(dstProfile, incomingMonths) {
+function mergeMonthsInto(dstProfile, incomingMonths, programId = 'bw') {
   Object.keys(incomingMonths || {}).forEach((mk) => {
     const inc = incomingMonths[mk] || {};
-    const dst = ensureMonth(mk, dstProfile);
+    const dst = ensureMonth(mk, dstProfile, programId);
 
     const incDays = inc.completedDays || {};
     Object.keys(incDays).forEach((dk) => {
@@ -1165,11 +1267,11 @@ function mergeMonthsInto(dstProfile, incomingMonths) {
 function applyImportedBackup(parsed, mode) {
   const incProfile = parsed.profile || null;
   const incMonths = (incProfile && incProfile.months) || parsed.months || {};
+  const incKbMonths = (incProfile && incProfile.kbMonths) || parsed.kbMonths || {};
   const incName = (incProfile && incProfile.name) || '';
   const incAvatar = (incProfile && incProfile.avatar) || '🔥';
   const incIntensity = (incProfile && incProfile.intensity) || parsed.intensity || 'auto';
 
-  // Match existing profile by ID or Name so family members' data NEVER mix!
   let targetProfile = incProfile
     ? findProfileByNameOrId(incProfile.id, incName)
     : getActiveProfile();
@@ -1177,17 +1279,19 @@ function applyImportedBackup(parsed, mode) {
   let createdNew = false;
   if (!targetProfile) {
     const newName = incName || '내 프로필';
-    targetProfile = createProfile(newName, incAvatar, {}, incIntensity, incProfile && incProfile.id);
+    targetProfile = createProfile(newName, incAvatar, {}, incIntensity, incProfile && incProfile.id, {});
     createdNew = true;
   }
 
-  const beforeTotal = countAllCompletedDays(targetProfile.months || {});
+  const beforeTotal = countAllCompletedDays(targetProfile.months || {}) + countAllCompletedDays(targetProfile.kbMonths || {});
 
   if (mode === 'overwrite') {
     targetProfile.months = JSON.parse(JSON.stringify(incMonths));
+    targetProfile.kbMonths = JSON.parse(JSON.stringify(incKbMonths));
     targetProfile.intensity = incIntensity;
   } else {
-    mergeMonthsInto(targetProfile, incMonths);
+    mergeMonthsInto(targetProfile, incMonths, 'bw');
+    mergeMonthsInto(targetProfile, incKbMonths, 'kb');
   }
 
   store.activeProfileId = targetProfile.id;
@@ -1198,16 +1302,15 @@ function applyImportedBackup(parsed, mode) {
   closeOnboardingModal();
   renderCurrentView();
 
-  const afterTotal = countAllCompletedDays(targetProfile.months || {});
-  const monthCnt = Object.keys(targetProfile.months || {}).length;
+  const afterTotal = countAllCompletedDays(targetProfile.months || {}) + countAllCompletedDays(targetProfile.kbMonths || {});
   const added = Math.max(0, afterTotal - beforeTotal);
 
   if (createdNew) {
-    showSyncStatus(`"${targetProfile.name}" 프로필을 새로 만들고 ${afterTotal}일 기록을 불러왔습니다!`);
+    showSyncStatus(`"${targetProfile.name}" 프로필을 새로 만들고 총 ${afterTotal}일(맨몸+케틀벨) 기록을 불러왔습니다!`);
   } else if (mode === 'overwrite') {
-    showSyncStatus(`"${targetProfile.name}" 덮어쓰기 완료! 총 ${monthCnt}개월 · ${afterTotal}일 기록 반영됨`);
+    showSyncStatus(`"${targetProfile.name}" 덮어쓰기 완료! 총 ${afterTotal}일 기록 반영됨`);
   } else {
-    showSyncStatus(`"${targetProfile.name}" 병합 완료! 총 ${monthCnt}개월 · ${afterTotal}일 기록 (신규 +${added}일)`);
+    showSyncStatus(`"${targetProfile.name}" 병합 완료! 총 ${afterTotal}일 기록 (신규 +${added}일)`);
   }
 }
 
@@ -1258,6 +1361,17 @@ async function copyTextSafe(text) {
 // =========================================================================
 document.querySelectorAll('.nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => switchNav(btn.getAttribute('data-nav')));
+});
+
+document.querySelectorAll('[data-program]').forEach((btn) => {
+  btn.addEventListener('click', () => switchProgram(btn.getAttribute('data-program')));
+});
+
+document.getElementById('btn-modal-flip-hand').addEventListener('click', () => {
+  const id = appState.modalExerciseId;
+  if (!id) return;
+  const nextId = id.endsWith('_r') ? `${id.slice(0, -2)}_l` : id.endsWith('_l') ? `${id.slice(0, -2)}_r` : null;
+  if (nextId && getAllExerciseById(nextId)) openDetailModal(nextId);
 });
 
 document.getElementById('btn-profile-pill').addEventListener('click', () => {
@@ -1401,7 +1515,7 @@ document.getElementById('btn-toggle-day-complete').addEventListener('click', () 
   const nextVal = !m.completedDays[dk];
   m.completedDays[dk] = nextVal;
   if (nextVal) {
-    const timeline = buildDayTimeline(appState.selectedDay, appState.intensity);
+    const timeline = getProgram().buildTimeline(appState.selectedDay, appState.intensity);
     if (!m.checkedSteps[dk]) m.checkedSteps[dk] = {};
     getActionableSteps(timeline).forEach((s) => { m.checkedSteps[dk][s.stepKey] = true; });
   }
@@ -1579,20 +1693,23 @@ document.getElementById('input-import-data').addEventListener('change', (e) => {
 document.getElementById('btn-reset-month').addEventListener('click', () => {
   const prof = getActiveProfile();
   if (!prof) return;
-  if (confirm(`"${prof.name}"님의 ${formatMonthLabel(appState.monthKey)} 기록을 초기화할까요?`)) {
-    if (prof.months) delete prof.months[appState.monthKey];
+  const prog = getProgram();
+  if (confirm(`"${prof.name}"님의 ${prog.shortLabel} ${formatMonthLabel(appState.monthKey)} 기록을 초기화할까요?`)) {
+    const map = getActiveMonthsMap();
+    delete map[appState.monthKey];
     saveStore();
     appState.selectedDay = 1;
     renderStatsView();
-    showSyncStatus(`"${prof.name}"님의 ${formatMonthLabel(appState.monthKey)} 기록을 초기화했습니다.`);
+    showSyncStatus(`"${prof.name}"님의 ${prog.shortLabel} ${formatMonthLabel(appState.monthKey)} 기록을 초기화했습니다.`);
   }
 });
 
 document.getElementById('btn-reset-profile-data').addEventListener('click', () => {
   const prof = getActiveProfile();
   if (!prof) return;
-  if (confirm(`"${prof.name}"님의 모든 월 운동 기록을 전부 비울까요? (프로필 이름은 유지됩니다)`)) {
+  if (confirm(`"${prof.name}"님의 모든 월 운동 기록(맨몸 + 케틀벨)을 전부 비울까요? (프로필 이름은 유지됩니다)`)) {
     prof.months = {};
+    prof.kbMonths = {};
     prof.intensity = 'auto';
     saveStore();
     appState.intensity = 'auto';
