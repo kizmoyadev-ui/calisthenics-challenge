@@ -24,7 +24,10 @@
         </div>
         <h1 style="margin:6px 0 0; font-size:19px; font-weight:800; letter-spacing:-0.3px;">15분 칼리스테닉스 챌린지</h1>
       </div>
-      <button id="btn-theme" class="btn btn-sm" aria-label="테마 전환">테마</button>
+      <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+        <button id="btn-profile-pill" class="btn btn-sm" aria-label="사용자 전환">🔥 사용자 ▾</button>
+        <button id="btn-theme" class="btn btn-sm" aria-label="테마 전환">테마</button>
+      </div>
     </header>
 
     <!-- VIEW 1: TODAY'S WORKOUT & CHECKLIST -->
@@ -192,8 +195,11 @@
         <!-- Multi-Device Sync: AirDrop / Backup / Merge / Restore -->
         <div class="subcard" style="display:flex; flex-direction:column; gap:10px;">
           <div class="row-between">
-            <div style="font-size:13px; font-weight:700;">기기 간 기록 이동 · 병합</div>
-            <span class="pill" style="font-size:12px;">AirDrop · JSON · 코드</span>
+            <div>
+              <div style="font-size:13px; font-weight:700;">기기 간 기록 이동 · 병합</div>
+              <div id="sync-owner-label" class="muted" style="font-size:12px;">현재 사용자 기록을 내보내고 이름별로 자동 병합합니다</div>
+            </div>
+            <span class="pill" style="font-size:12px; flex-shrink:0;">AirDrop · JSON</span>
           </div>
 
           <!-- Import Mode Selector -->
@@ -382,6 +388,79 @@
         <ul id="modal-ex-cues" style="margin:0; padding-left:18px; font-size:13px;"></ul>
         <div id="modal-ex-avoid" style="font-size:12px; color:var(--warning); margin-top:4px;"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- FIRST-TIME ONBOARDING / ADD FAMILY MEMBER MODAL -->
+  <div id="profile-onboard-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="사용자 등록">
+    <div class="modal-sheet">
+      <div class="row-between">
+        <div>
+          <h3 id="onboard-title" style="margin:0; font-size:18px; font-weight:800;">환영합니다! 이름을 입력해 주세요</h3>
+          <div id="onboard-subtitle" class="muted" style="font-size:12px; margin-top:2px;">가족·사용자별로 운동 기록을 따로 저장하고 관리합니다</div>
+        </div>
+        <button id="btn-onboard-cancel" class="btn btn-sm hidden">닫기</button>
+      </div>
+
+      <div id="onboard-legacy-note" class="subcard hidden" style="border-color:var(--primary); font-size:12px;">
+        기존에 저장된 운동 기록이 있습니다. 이름을 입력하시면 기존 기록이 해당 사용자 이름으로 안전하게 연결됩니다.
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <label for="input-profile-name" style="font-size:12px; font-weight:700;">사용자 이름 (별명)</label>
+        <input id="input-profile-name" type="text" maxlength="20" placeholder="예: 아빠, 엄마, 민수..."
+          style="width:100%; border-radius:12px; border:1px solid var(--border); background:var(--content); color:var(--foreground); padding:11px 12px; font-size:15px; font-weight:600;" />
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:6px;">
+        <div style="font-size:12px; font-weight:700;">프로필 아이콘</div>
+        <div id="avatar-picker" class="row-wrap" style="gap:8px;">
+          <button type="button" class="chip" data-avatar="🔥" data-active="true" style="font-size:16px; padding:6px 12px;">🔥</button>
+          <button type="button" class="chip" data-avatar="💪" data-active="false" style="font-size:16px; padding:6px 12px;">💪</button>
+          <button type="button" class="chip" data-avatar="🏃" data-active="false" style="font-size:16px; padding:6px 12px;">🏃</button>
+          <button type="button" class="chip" data-avatar="🌟" data-active="false" style="font-size:16px; padding:6px 12px;">🌟</button>
+          <button type="button" class="chip" data-avatar="🐻" data-active="false" style="font-size:16px; padding:6px 12px;">🐻</button>
+          <button type="button" class="chip" data-avatar="🐱" data-active="false" style="font-size:16px; padding:6px 12px;">🐱</button>
+        </div>
+      </div>
+
+      <div id="onboard-error" class="hidden" style="font-size:12px; color:var(--error); font-weight:600;"></div>
+
+      <button id="btn-onboard-submit" class="btn btn-primary btn-block">이 이름으로 시작하기</button>
+
+      <!-- Quick Import option for first-time device setup -->
+      <div id="onboard-import-area" class="subcard" style="display:flex; flex-direction:column; gap:8px;">
+        <div class="muted" style="font-size:12px;">다른 기기에서 쓰던 기록이 이미 있나요?</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <label class="btn btn-sm" style="cursor:pointer;">
+            JSON 파일 불러오기
+            <input id="input-onboard-file" type="file" accept=".json,application/json,text/plain" style="display:none;" />
+          </label>
+          <button id="btn-onboard-code-toggle" type="button" class="btn btn-sm">백업 코드 붙여넣기</button>
+        </div>
+        <div id="onboard-code-box" class="hidden" style="display:flex; flex-direction:column; gap:6px;">
+          <textarea id="input-onboard-code" rows="2" placeholder="CAL15:... 백업 코드를 붙여넣으세요"
+            style="width:100%; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--foreground); padding:8px; font-size:12px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace;"></textarea>
+          <button id="btn-onboard-code-apply" type="button" class="btn btn-sm btn-primary">코드로 프로필 바로 불러오기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAMILY PROFILE SWITCHER & MANAGER MODAL -->
+  <div id="profile-manager-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="가족 프로필 전환">
+    <div class="modal-sheet">
+      <div class="row-between">
+        <div>
+          <h3 style="margin:0; font-size:17px; font-weight:800;">가족 프로필 선택 · 관리</h3>
+          <div class="muted" style="font-size:12px; margin-top:2px;">이름을 누르면 해당 사용자의 운동 기록으로 즉시 전환됩니다</div>
+        </div>
+        <button id="btn-close-profile-mgr" class="btn btn-sm">닫기</button>
+      </div>
+
+      <div id="profile-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+      <button id="btn-add-member" class="btn btn-primary btn-block">+ 새 가족(사용자) 추가</button>
     </div>
   </div>
 
