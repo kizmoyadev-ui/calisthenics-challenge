@@ -16,7 +16,7 @@ import { ExerciseAnimator } from './animator.js';
 const TOTAL_SEC = 900;
 
 // =========================================================================
-// 1. PERSISTENT MONTHLY STORAGE (localStorage + IndexedDB Dual Layer)
+// 1. MULTI-USER PROFILE STORE (localStorage + IndexedDB Dual Layer)
 // =========================================================================
 function getCurrentMonthKey() {
   const now = new Date();
@@ -34,20 +34,48 @@ function formatMonthLabel(monthKey) {
   return `${y}년 ${m}월`;
 }
 
+function makeProfileId() {
+  return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
 const store = loadLocalSync();
 
 function saveStore() {
   store.updatedAt = saveDual(store);
 }
 
-function ensureMonth(monthKey) {
-  if (!store.months[monthKey]) {
-    store.months[monthKey] = {
+function hasAnyProfile() {
+  return Object.keys(store.profiles || {}).length > 0;
+}
+
+function getActiveProfile() {
+  if (!hasAnyProfile()) return null;
+  if (store.activeProfileId && store.profiles[store.activeProfileId]) {
+    return store.profiles[store.activeProfileId];
+  }
+  const firstId = Object.keys(store.profiles)[0];
+  store.activeProfileId = firstId;
+  return store.profiles[firstId];
+}
+
+function getActiveMonthsMap() {
+  const prof = getActiveProfile();
+  if (!prof) return {};
+  if (!prof.months) prof.months = {};
+  return prof.months;
+}
+
+function ensureMonth(monthKey, profileObj = null) {
+  const prof = profileObj || getActiveProfile();
+  if (!prof) return { completedDays: {}, checkedSteps: {} };
+  if (!prof.months) prof.months = {};
+  if (!prof.months[monthKey]) {
+    prof.months[monthKey] = {
       completedDays: {},
       checkedSteps: {}
     };
   }
-  return store.months[monthKey];
+  return prof.months[monthKey];
 }
 
 function getSuggestedDay(monthKey) {
@@ -58,23 +86,67 @@ function getSuggestedDay(monthKey) {
   return 30;
 }
 
+function createProfile(name, avatar = '🔥', initialMonths = null, initialIntensity = 'auto', fixedId = null) {
+  const id = fixedId && !store.profiles[fixedId] ? fixedId : makeProfileId();
+  store.profiles[id] = {
+    id,
+    name: name.trim(),
+    avatar: avatar || '🔥',
+    intensity: initialIntensity || 'auto',
+    months: initialMonths ? JSON.parse(JSON.stringify(initialMonths)) : {}
+  };
+  store.activeProfileId = id;
+  store.legacyMonths = null;
+  saveStore();
+  return store.profiles[id];
+}
+
+function selectProfile(profileId) {
+  if (!store.profiles[profileId]) return;
+  store.activeProfileId = profileId;
+  saveStore();
+  const prof = getActiveProfile();
+  appState.intensity = (prof && prof.intensity) || 'auto';
+  appState.selectedDay = getSuggestedDay(appState.monthKey);
+  renderCurrentView();
+}
+
+function findProfileByNameOrId(id, name) {
+  if (id && store.profiles[id]) return store.profiles[id];
+  const clean = String(name || '').trim().toLowerCase();
+  if (!clean) return null;
+  return Object.values(store.profiles).find((p) => p.name.trim().toLowerCase() === clean) || null;
+}
+
 // Recover from IndexedDB if iOS Safari cleared localStorage or if IndexedDB is newer
 async function hydrateFromIndexedDb() {
   const idbData = await loadFromIndexedDb();
   if (idbData && typeof idbData === 'object') {
-    const localHasData = Object.keys(store.months || {}).length > 0;
-    const idbHasData = Object.keys(idbData.months || {}).length > 0;
+    const localCount = Object.keys(store.profiles || {}).length;
+    const idbCount = Object.keys(idbData.profiles || {}).length;
+    const idbHasLegacy = !!idbData.legacyMonths;
     const idbNewer = (idbData.updatedAt || 0) > (store.updatedAt || 0);
-    if (idbHasData && (!localHasData || idbNewer)) {
-      store.months = idbData.months || {};
-      store.intensity = idbData.intensity || store.intensity;
+
+    if ((idbCount > 0 && (localCount === 0 || idbNewer)) || (localCount === 0 && !store.legacyMonths && idbHasLegacy)) {
+      store.profiles = idbData.profiles || {};
+      store.activeProfileId = idbData.activeProfileId || null;
       store.theme = idbData.theme || store.theme;
+      store.legacyMonths = idbData.legacyMonths || store.legacyMonths;
+      store.legacyIntensity = idbData.legacyIntensity || store.legacyIntensity;
       store.updatedAt = idbData.updatedAt || Date.now();
       saveDual(store);
-      appState.intensity = store.intensity;
+
+      const prof = getActiveProfile();
+      appState.intensity = (prof && prof.intensity) || 'auto';
       appState.selectedDay = getSuggestedDay(appState.monthKey);
       applyTheme(store.theme);
       renderCurrentView();
+
+      if (hasAnyProfile()) {
+        closeOnboardingModal();
+      } else {
+        openOnboardingModal({ mode: 'first' });
+      }
     }
   }
 
@@ -94,17 +166,12 @@ let audioCtx = null;
 let audioUnlocked = false;
 let wakeLock = null;
 
-// Must be called synchronously inside a user tap handler for iOS Safari
 function unlockAudio() {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
-    if (!audioCtx) {
-      audioCtx = new Ctx();
-    }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
-    }
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
     if (!audioUnlocked) {
       const buffer = audioCtx.createBuffer(1, 1, 22050);
       const source = audioCtx.createBufferSource();
@@ -186,12 +253,17 @@ async function releaseWakeLock() {
 // 3. APP STATE
 // =========================================================================
 const initialMonth = getCurrentMonthKey();
+const initProfile = getActiveProfile();
+
 const appState = {
   activeNav: 'today',
   monthKey: initialMonth,
   selectedDay: getSuggestedDay(initialMonth),
-  intensity: store.intensity || 'auto',
+  intensity: (initProfile && initProfile.intensity) || 'auto',
   importMode: 'merge',
+  onboardMode: 'first', // 'first' | 'add' | 'rename'
+  onboardAvatar: '🔥',
+  renameProfileId: null,
   soundOn: true,
   voiceOn: false,
   todaySpeed: 1.0,
@@ -200,7 +272,6 @@ const appState = {
   libSpeed: 1.0,
   modalSpeed: 1.0,
   playerSpeed: 1.0,
-  // Live clock-accurate player state
   playerOpen: false,
   steps: [],
   stepIdx: 0,
@@ -227,7 +298,147 @@ function getActionableSteps(steps) {
 }
 
 // =========================================================================
-// 4. HEADER, THEME-COLOR SYNC & NAVIGATION
+// 4. PROFILE ONBOARDING & FAMILY SWITCHER MODALS
+// =========================================================================
+function setAvatarSelection(emoji) {
+  appState.onboardAvatar = emoji;
+  document.querySelectorAll('#avatar-picker [data-avatar]').forEach((btn) => {
+    btn.setAttribute('data-active', String(btn.getAttribute('data-avatar') === emoji));
+  });
+}
+
+function openOnboardingModal({ mode = 'first', profileId = null } = {}) {
+  appState.onboardMode = mode;
+  appState.renameProfileId = profileId;
+
+  const modal = document.getElementById('profile-onboard-modal');
+  const title = document.getElementById('onboard-title');
+  const subtitle = document.getElementById('onboard-subtitle');
+  const cancelBtn = document.getElementById('btn-onboard-cancel');
+  const submitBtn = document.getElementById('btn-onboard-submit');
+  const legacyNote = document.getElementById('onboard-legacy-note');
+  const importArea = document.getElementById('onboard-import-area');
+  const input = document.getElementById('input-profile-name');
+  const errEl = document.getElementById('onboard-error');
+
+  errEl.classList.add('hidden');
+  document.getElementById('onboard-code-box').classList.add('hidden');
+
+  if (mode === 'first') {
+    title.textContent = '환영합니다! 이름을 입력해 주세요';
+    subtitle.textContent = '가족·사용자별로 운동 기록을 따로 저장하고 관리합니다';
+    cancelBtn.classList.add('hidden');
+    submitBtn.textContent = '이 이름으로 시작하기';
+    legacyNote.classList.toggle('hidden', !store.legacyMonths);
+    importArea.classList.remove('hidden');
+    input.value = '';
+    setAvatarSelection('🔥');
+  } else if (mode === 'add') {
+    title.textContent = '새 가족(사용자) 추가';
+    subtitle.textContent = '이 기기에서 따로 기록할 가족 이름을 입력하세요';
+    cancelBtn.classList.remove('hidden');
+    submitBtn.textContent = '사용자 추가하기';
+    legacyNote.classList.add('hidden');
+    importArea.classList.remove('hidden');
+    input.value = '';
+    setAvatarSelection('🌟');
+  } else if (mode === 'rename' && profileId && store.profiles[profileId]) {
+    const p = store.profiles[profileId];
+    title.textContent = '프로필 이름 · 아이콘 변경';
+    subtitle.textContent = '변경된 이름은 다음 백업 파일에도 반영됩니다';
+    cancelBtn.classList.remove('hidden');
+    submitBtn.textContent = '변경 저장';
+    legacyNote.classList.add('hidden');
+    importArea.classList.add('hidden');
+    input.value = p.name;
+    setAvatarSelection(p.avatar || '🔥');
+  }
+
+  modal.classList.remove('hidden');
+  setTimeout(() => input.focus(), 60);
+}
+
+function closeOnboardingModal() {
+  document.getElementById('profile-onboard-modal').classList.add('hidden');
+}
+
+function openProfileManager() {
+  renderProfileManager();
+  document.getElementById('profile-manager-modal').classList.remove('hidden');
+}
+
+function closeProfileManager() {
+  document.getElementById('profile-manager-modal').classList.add('hidden');
+}
+
+function renderProfileManager() {
+  const listEl = document.getElementById('profile-list');
+  const profiles = Object.values(store.profiles || {});
+  const active = getActiveProfile();
+
+  listEl.innerHTML = profiles.map((p) => {
+    const isCurrent = active && p.id === active.id;
+    const mo = (p.months && p.months[appState.monthKey]) || { completedDays: {} };
+    const done = Object.values(mo.completedDays || {}).filter(Boolean).length;
+    const totalDone = countAllCompletedDays(p.months || {});
+    return `
+      <div class="subcard" style="display:flex; align-items:center; justify-content:space-between; gap:8px; ${isCurrent ? 'border-color:var(--primary);' : ''}">
+        <button data-select-profile="${p.id}" style="flex:1; background:none; border:none; color:var(--foreground); text-align:left; cursor:pointer; display:flex; align-items:center; gap:10px; padding:2px 0;">
+          <span style="font-size:22px; line-height:1;">${p.avatar || '🔥'}</span>
+          <div style="min-width:0;">
+            <div style="font-size:14px; font-weight:800; display:flex; align-items:center; gap:6px;">
+              <span>${p.name}</span>
+              ${isCurrent ? '<span class="pill pill-primary" style="padding:1px 7px; font-size:11px;">현재</span>' : ''}
+            </div>
+            <div class="muted mono" style="font-size:12px;">${formatMonthLabel(appState.monthKey)} ${done}/30일 · 누적 ${totalDone * 15}분</div>
+          </div>
+        </button>
+        <div style="display:flex; gap:4px; flex-shrink:0;">
+          <button class="btn btn-sm" data-rename-profile="${p.id}">수정</button>
+          ${profiles.length > 1 ? `<button class="btn btn-sm" data-delete-profile="${p.id}" style="color:var(--error);">삭제</button>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  listEl.querySelectorAll('[data-select-profile]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectProfile(btn.getAttribute('data-select-profile'));
+      closeProfileManager();
+    });
+  });
+
+  listEl.querySelectorAll('[data-rename-profile]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-rename-profile');
+      closeProfileManager();
+      openOnboardingModal({ mode: 'rename', profileId: id });
+    });
+  });
+
+  listEl.querySelectorAll('[data-delete-profile]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-delete-profile');
+      const target = store.profiles[id];
+      if (!target) return;
+      if (confirm(`"${target.name}" 프로필과 모든 운동 기록을 삭제할까요?`)) {
+        delete store.profiles[id];
+        if (store.activeProfileId === id) {
+          store.activeProfileId = Object.keys(store.profiles)[0] || null;
+        }
+        saveStore();
+        const nextP = getActiveProfile();
+        appState.intensity = (nextP && nextP.intensity) || 'auto';
+        appState.selectedDay = getSuggestedDay(appState.monthKey);
+        renderProfileManager();
+        renderCurrentView();
+      }
+    });
+  });
+}
+
+// =========================================================================
+// 5. HEADER, THEME-COLOR SYNC & NAVIGATION
 // =========================================================================
 function updateMetaThemeColor() {
   const meta = document.getElementById('meta-theme-color');
@@ -249,10 +460,16 @@ function applyTheme(theme) {
 }
 
 function renderHeader() {
+  const prof = getActiveProfile();
   const m = ensureMonth(appState.monthKey);
   const doneCount = Object.values(m.completedDays).filter(Boolean).length;
   document.getElementById('hdr-month-badge').textContent = formatMonthLabel(appState.monthKey);
   document.getElementById('hdr-progress-badge').textContent = `${doneCount} / 30일`;
+
+  const pill = document.getElementById('btn-profile-pill');
+  if (pill) {
+    pill.textContent = prof ? `${prof.avatar || '🔥'} ${prof.name} ▾` : '사용자 등록';
+  }
 }
 
 function renderCurrentView() {
@@ -276,10 +493,11 @@ function switchNav(navId) {
 }
 
 // =========================================================================
-// 5. TODAY VIEW (Live Lead Animation + Daily Checklist)
+// 6. TODAY VIEW
 // =========================================================================
 function renderToday() {
   renderHeader();
+  const prof = getActiveProfile();
   const plan = MONTH_PLAN[appState.selectedDay - 1];
   const weekCfg = WEEK_CONFIG[plan.week];
   const m = ensureMonth(appState.monthKey);
@@ -304,7 +522,6 @@ function renderToday() {
     ? '총 15분 00초 · 액티브 리커버리 10동작 (75초 이완 / 15초 전환)'
     : `총 15분 00초 · 6동작 × 2라운드 · 운동 ${wSec}초 / 휴식 ${rSec}초`;
 
-  // Live animated preview of today's lead exercise
   const leadId = plan.isRecovery ? plan.recovery[2] : plan.main[0];
   const leadEx = EXERCISES[leadId];
   if (!todayAnimator) {
@@ -336,8 +553,10 @@ function renderToday() {
     intBar.querySelectorAll('[data-intensity]').forEach((btn) => {
       btn.addEventListener('click', () => {
         appState.intensity = btn.getAttribute('data-intensity');
-        store.intensity = appState.intensity;
-        saveStore();
+        if (prof) {
+          prof.intensity = appState.intensity;
+          saveStore();
+        }
         renderToday();
       });
     });
@@ -391,6 +610,7 @@ function renderToday() {
 
   listEl.querySelectorAll('[data-check-key]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (!getActiveProfile()) { openOnboardingModal({ mode: 'first' }); return; }
       const k = btn.getAttribute('data-check-key');
       if (!m.checkedSteps[dayKey]) m.checkedSteps[dayKey] = {};
       m.checkedSteps[dayKey][k] = !m.checkedSteps[dayKey][k];
@@ -408,15 +628,19 @@ function renderToday() {
 }
 
 // =========================================================================
-// 6. MONTH VIEW
+// 7. MONTH VIEW
 // =========================================================================
 function renderMonthView() {
   renderHeader();
+  const prof = getActiveProfile();
   const m = ensureMonth(appState.monthKey);
   const doneCount = Object.values(m.completedDays).filter(Boolean).length;
   const pct = Math.round((doneCount / 30) * 100);
 
   document.getElementById('month-label').textContent = formatMonthLabel(appState.monthKey);
+  document.getElementById('month-sub').textContent = prof
+    ? `${prof.avatar || '🔥'} ${prof.name}님의 30일 챌린지`
+    : '매달 새롭게 진행하는 30일 챌린지';
   document.getElementById('month-progress-fill').style.width = `${pct}%`;
   document.getElementById('month-summary-left').textContent = `${doneCount} / 30일 완주 (${pct}%)`;
 
@@ -484,6 +708,7 @@ function renderMonthView() {
 
   document.getElementById('btn-cal-open-today').addEventListener('click', () => switchNav('today'));
   document.getElementById('btn-cal-toggle-done').addEventListener('click', () => {
+    if (!getActiveProfile()) { openOnboardingModal({ mode: 'first' }); return; }
     m.completedDays[String(plan.day)] = !m.completedDays[String(plan.day)];
     saveStore();
     renderMonthView();
@@ -491,7 +716,7 @@ function renderMonthView() {
 }
 
 // =========================================================================
-// 7. ANIMATED EXERCISE LIBRARY VIEW
+// 8. ANIMATED EXERCISE LIBRARY VIEW
 // =========================================================================
 const LIB_CATEGORIES = ['전체', '하체', '상체 밀기', '등·자세', '코어', '전신·유산소', '스트레칭'];
 
@@ -550,7 +775,7 @@ function renderLibraryView() {
 }
 
 // =========================================================================
-// 8. STATS VIEW
+// 9. STATS VIEW
 // =========================================================================
 function calcStreak(completedMap) {
   let maxS = 0;
@@ -566,27 +791,40 @@ function calcStreak(completedMap) {
   return maxS;
 }
 
+function countAllCompletedDays(monthsObj) {
+  let total = 0;
+  Object.values(monthsObj || {}).forEach((mo) => {
+    total += Object.values((mo && mo.completedDays) || {}).filter(Boolean).length;
+  });
+  return total;
+}
+
 function renderStatsView() {
   renderHeader();
+  const prof = getActiveProfile();
+  const monthsMap = getActiveMonthsMap();
   const m = ensureMonth(appState.monthKey);
   const doneCount = Object.values(m.completedDays).filter(Boolean).length;
   const streak = calcStreak(m.completedDays);
-
-  let allMonthsDone = 0;
-  Object.values(store.months).forEach((mo) => {
-    allMonthsDone += Object.values(mo.completedDays || {}).filter(Boolean).length;
-  });
+  const allMonthsDone = countAllCompletedDays(monthsMap);
 
   document.getElementById('stat-done-days').textContent = `${doneCount} / 30`;
   document.getElementById('stat-streak').textContent = `${streak}일`;
   document.getElementById('stat-total-mins').textContent = `${allMonthsDone * 15}분`;
 
-  const keys = Object.keys(store.months).sort().reverse();
+  const ownerLabel = document.getElementById('sync-owner-label');
+  if (ownerLabel) {
+    ownerLabel.textContent = prof
+      ? `현재 사용자(${prof.avatar || '🔥'} ${prof.name})의 기록을 내보내고 이름별로 자동 병합합니다`
+      : '사용자 이름을 먼저 등록해 주세요';
+  }
+
+  const keys = Object.keys(monthsMap).sort().reverse();
   if (!keys.includes(appState.monthKey)) keys.unshift(appState.monthKey);
 
   const histEl = document.getElementById('monthly-history-list');
   histEl.innerHTML = keys.map((mk) => {
-    const cnt = Object.values((store.months[mk] && store.months[mk].completedDays) || {}).filter(Boolean).length;
+    const cnt = Object.values((monthsMap[mk] && monthsMap[mk].completedDays) || {}).filter(Boolean).length;
     const pct = Math.round((cnt / 30) * 100);
     return `
       <div style="display:flex; flex-direction:column; gap:4px;">
@@ -603,7 +841,7 @@ function renderStatsView() {
 }
 
 // =========================================================================
-// 9. POSTURE DETAIL MODAL
+// 10. POSTURE DETAIL MODAL
 // =========================================================================
 function openDetailModal(exId) {
   const ex = EXERCISES[exId];
@@ -637,10 +875,14 @@ function closeDetailModal() {
 }
 
 // =========================================================================
-// 10. FULLSCREEN 15-MIN LIVE WORKOUT PLAYER (Drift-Free Clock Engine)
+// 11. FULLSCREEN 15-MIN LIVE WORKOUT PLAYER (Drift-Free Clock Engine)
 // =========================================================================
 function openWorkoutPlayer() {
-  unlockAudio(); // Unlock iOS Safari audio immediately on tap
+  if (!getActiveProfile()) {
+    openOnboardingModal({ mode: 'first' });
+    return;
+  }
+  unlockAudio();
   appState.steps = buildDayTimeline(appState.selectedDay, appState.intensity);
   appState.stepIdx = 0;
   appState.remSec = appState.steps[0].duration;
@@ -744,7 +986,6 @@ function tickClock() {
   const now = Date.now();
   let remainingMs = appState.stepEndTs - now;
 
-  // Catch up cleanly across step boundaries (even after returning from background/lock screen)
   let advanced = false;
   while (remainingMs <= 0 && appState.running) {
     markStepChecked(appState.steps[appState.stepIdx]);
@@ -787,7 +1028,7 @@ function tickClock() {
 }
 
 function startPlayerTimer() {
-  unlockAudio(); // Guarantee iOS Safari audio context is awake on tap
+  unlockAudio();
   if (appState.finished) {
     appState.stepIdx = 0;
     appState.remSec = appState.steps[0].duration;
@@ -823,12 +1064,9 @@ function jumpPlayerStep(idx) {
   renderPlayer();
 }
 
-// Re-sync clock, audio, and Wake Lock immediately when iPhone returns from background
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
-    if (audioCtx && audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
-    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     if (appState.running) {
       requestWakeLock();
       tickClock();
@@ -837,12 +1075,297 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // =========================================================================
-// 11. EVENT LISTENERS & PWA REGISTRATION
+// 12. PROFILE-AWARE EXPORT (AirDrop / JSON / Code) & MERGE IMPORT
+// =========================================================================
+function showSyncStatus(msg, isError = false) {
+  const el = document.getElementById('sync-status-msg');
+  if (!el) return;
+  el.textContent = msg;
+  el.style.color = isError ? 'var(--error)' : 'var(--success)';
+  el.style.borderColor = isError ? 'var(--error)' : 'var(--success)';
+  el.classList.remove('hidden');
+}
+
+function safeFileSlug(name) {
+  return String(name || 'user').trim().replace(/[^\w가-힣-]+/g, '_') || 'user';
+}
+
+function buildBackupPayload() {
+  const prof = getActiveProfile();
+  return {
+    app: 'calisthenics-15m',
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    profile: prof ? {
+      id: prof.id,
+      name: prof.name,
+      avatar: prof.avatar || '🔥',
+      intensity: prof.intensity || 'auto',
+      months: prof.months || {}
+    } : null,
+    // Keep top-level months mirror for backward compatibility
+    months: (prof && prof.months) || {},
+    intensity: (prof && prof.intensity) || 'auto',
+    theme: store.theme || 'system'
+  };
+}
+
+function encodeSyncCode(payload) {
+  const json = JSON.stringify(payload);
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return `CAL15:${btoa(bin)}`;
+}
+
+function parseIncomingBackup(rawText) {
+  const trimmed = String(rawText || '').trim();
+  if (!trimmed) throw new Error('EMPTY');
+  let jsonStr = trimmed;
+  if (trimmed.startsWith('CAL15:')) {
+    const b64 = trimmed.slice(6).replace(/\s+/g, '');
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    jsonStr = new TextDecoder().decode(bytes);
+  }
+  const parsed = JSON.parse(jsonStr);
+  if (!parsed || typeof parsed !== 'object') throw new Error('INVALID_SCHEMA');
+  const hasProfile = parsed.profile && typeof parsed.profile === 'object';
+  const hasMonths = parsed.months && typeof parsed.months === 'object';
+  if (!hasProfile && !hasMonths) throw new Error('INVALID_SCHEMA');
+  return parsed;
+}
+
+function mergeMonthsInto(dstProfile, incomingMonths) {
+  Object.keys(incomingMonths || {}).forEach((mk) => {
+    const inc = incomingMonths[mk] || {};
+    const dst = ensureMonth(mk, dstProfile);
+
+    const incDays = inc.completedDays || {};
+    Object.keys(incDays).forEach((dk) => {
+      if (incDays[dk]) dst.completedDays[dk] = true;
+    });
+
+    const incSteps = inc.checkedSteps || {};
+    Object.keys(incSteps).forEach((dk) => {
+      if (!dst.checkedSteps[dk]) dst.checkedSteps[dk] = {};
+      const stepMap = incSteps[dk] || {};
+      Object.keys(stepMap).forEach((sk) => {
+        if (stepMap[sk]) dst.checkedSteps[dk][sk] = true;
+      });
+    });
+  });
+}
+
+function applyImportedBackup(parsed, mode) {
+  const incProfile = parsed.profile || null;
+  const incMonths = (incProfile && incProfile.months) || parsed.months || {};
+  const incName = (incProfile && incProfile.name) || '';
+  const incAvatar = (incProfile && incProfile.avatar) || '🔥';
+  const incIntensity = (incProfile && incProfile.intensity) || parsed.intensity || 'auto';
+
+  // Match existing profile by ID or Name so family members' data NEVER mix!
+  let targetProfile = incProfile
+    ? findProfileByNameOrId(incProfile.id, incName)
+    : getActiveProfile();
+
+  let createdNew = false;
+  if (!targetProfile) {
+    const newName = incName || '내 프로필';
+    targetProfile = createProfile(newName, incAvatar, {}, incIntensity, incProfile && incProfile.id);
+    createdNew = true;
+  }
+
+  const beforeTotal = countAllCompletedDays(targetProfile.months || {});
+
+  if (mode === 'overwrite') {
+    targetProfile.months = JSON.parse(JSON.stringify(incMonths));
+    targetProfile.intensity = incIntensity;
+  } else {
+    mergeMonthsInto(targetProfile, incMonths);
+  }
+
+  store.activeProfileId = targetProfile.id;
+  saveStore();
+
+  appState.intensity = targetProfile.intensity || 'auto';
+  appState.selectedDay = getSuggestedDay(appState.monthKey);
+  closeOnboardingModal();
+  renderCurrentView();
+
+  const afterTotal = countAllCompletedDays(targetProfile.months || {});
+  const monthCnt = Object.keys(targetProfile.months || {}).length;
+  const added = Math.max(0, afterTotal - beforeTotal);
+
+  if (createdNew) {
+    showSyncStatus(`"${targetProfile.name}" 프로필을 새로 만들고 ${afterTotal}일 기록을 불러왔습니다!`);
+  } else if (mode === 'overwrite') {
+    showSyncStatus(`"${targetProfile.name}" 덮어쓰기 완료! 총 ${monthCnt}개월 · ${afterTotal}일 기록 반영됨`);
+  } else {
+    showSyncStatus(`"${targetProfile.name}" 병합 완료! 총 ${monthCnt}개월 · ${afterTotal}일 기록 (신규 +${added}일)`);
+  }
+}
+
+function getBackupFilename() {
+  const prof = getActiveProfile();
+  const slug = safeFileSlug(prof ? prof.name : 'user');
+  return `calisthenics-${slug}-${appState.monthKey}.json`;
+}
+
+function downloadJsonFile(payload) {
+  const jsonStr = JSON.stringify(payload, null, 2);
+  const blob = new Blob([jsonStr], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = getBackupFilename();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+async function copyTextSafe(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (_) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (_) {
+    return false;
+  }
+}
+
+// =========================================================================
+// 13. EVENT LISTENERS & PWA REGISTRATION
 // =========================================================================
 document.querySelectorAll('.nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => switchNav(btn.getAttribute('data-nav')));
 });
 
+document.getElementById('btn-profile-pill').addEventListener('click', () => {
+  if (!hasAnyProfile()) openOnboardingModal({ mode: 'first' });
+  else openProfileManager();
+});
+
+document.getElementById('btn-close-profile-mgr').addEventListener('click', closeProfileManager);
+document.getElementById('profile-manager-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'profile-manager-modal') closeProfileManager();
+});
+document.getElementById('btn-add-member').addEventListener('click', () => {
+  closeProfileManager();
+  openOnboardingModal({ mode: 'add' });
+});
+
+// Onboarding Modal handlers
+document.querySelectorAll('#avatar-picker [data-avatar]').forEach((btn) => {
+  btn.addEventListener('click', () => setAvatarSelection(btn.getAttribute('data-avatar')));
+});
+
+document.getElementById('btn-onboard-cancel').addEventListener('click', closeOnboardingModal);
+
+function submitOnboarding() {
+  const input = document.getElementById('input-profile-name');
+  const errEl = document.getElementById('onboard-error');
+  const name = input.value.trim();
+  if (!name) {
+    errEl.textContent = '사용할 이름(별명)을 입력해 주세요.';
+    errEl.classList.remove('hidden');
+    input.focus();
+    return;
+  }
+
+  if (appState.onboardMode === 'rename' && appState.renameProfileId && store.profiles[appState.renameProfileId]) {
+    const dup = Object.values(store.profiles).find(
+      (p) => p.id !== appState.renameProfileId && p.name.trim().toLowerCase() === name.toLowerCase()
+    );
+    if (dup) {
+      errEl.textContent = '이미 같은 이름의 가족 프로필이 있습니다.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    store.profiles[appState.renameProfileId].name = name;
+    store.profiles[appState.renameProfileId].avatar = appState.onboardAvatar;
+    saveStore();
+    closeOnboardingModal();
+    renderCurrentView();
+    return;
+  }
+
+  const dup = findProfileByNameOrId(null, name);
+  if (dup) {
+    errEl.textContent = `"${name}" 이름이 이미 존재합니다. 다른 이름을 입력하거나 프로필 목록에서 선택해 주세요.`;
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const initialMonths = appState.onboardMode === 'first' && store.legacyMonths ? store.legacyMonths : {};
+  const initialIntensity = appState.onboardMode === 'first' ? (store.legacyIntensity || 'auto') : 'auto';
+  createProfile(name, appState.onboardAvatar, initialMonths, initialIntensity);
+  appState.intensity = initialIntensity;
+  appState.selectedDay = getSuggestedDay(appState.monthKey);
+  closeOnboardingModal();
+  renderCurrentView();
+}
+
+document.getElementById('btn-onboard-submit').addEventListener('click', submitOnboarding);
+document.getElementById('input-profile-name').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    submitOnboarding();
+  }
+});
+
+// Quick import inside onboarding modal
+document.getElementById('btn-onboard-code-toggle').addEventListener('click', () => {
+  document.getElementById('onboard-code-box').classList.toggle('hidden');
+});
+document.getElementById('btn-onboard-code-apply').addEventListener('click', () => {
+  const errEl = document.getElementById('onboard-error');
+  const ta = document.getElementById('input-onboard-code');
+  try {
+    const parsed = parseIncomingBackup(ta.value);
+    applyImportedBackup(parsed, 'merge');
+    ta.value = '';
+  } catch (_) {
+    errEl.textContent = '올바른 백업 코드(CAL15:...) 또는 JSON 형식이 아닙니다.';
+    errEl.classList.remove('hidden');
+  }
+});
+document.getElementById('input-onboard-file').addEventListener('change', (e) => {
+  const input = e.target;
+  const errEl = document.getElementById('onboard-error');
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = parseIncomingBackup(String(reader.result));
+      applyImportedBackup(parsed, 'merge');
+    } catch (_) {
+      errEl.textContent = '올바른 백업 JSON 파일이 아닙니다.';
+      errEl.classList.remove('hidden');
+    } finally {
+      input.value = '';
+    }
+  };
+  reader.readAsText(file);
+});
+
+// Theme & Today controls
 document.getElementById('btn-theme').addEventListener('click', () => {
   const order = ['system', 'dark', 'light'];
   const next = order[(order.indexOf(store.theme) + 1) % order.length];
@@ -868,6 +1391,7 @@ document.getElementById('btn-today-speed').addEventListener('click', () => {
 document.getElementById('btn-start-workout').addEventListener('click', openWorkoutPlayer);
 
 document.getElementById('btn-toggle-day-complete').addEventListener('click', () => {
+  if (!getActiveProfile()) { openOnboardingModal({ mode: 'first' }); return; }
   const m = ensureMonth(appState.monthKey);
   const dk = String(appState.selectedDay);
   const nextVal = !m.completedDays[dk];
@@ -949,144 +1473,7 @@ document.getElementById('btn-finish-close').addEventListener('click', () => {
   switchNav('month');
 });
 
-// Multi-Device Export (AirDrop / Web Share / JSON File / Compact Code) & Merge/Overwrite Import
-function showSyncStatus(msg, isError = false) {
-  const el = document.getElementById('sync-status-msg');
-  if (!el) return;
-  el.textContent = msg;
-  el.style.color = isError ? 'var(--error)' : 'var(--success)';
-  el.style.borderColor = isError ? 'var(--error)' : 'var(--success)';
-  el.classList.remove('hidden');
-}
-
-function buildBackupPayload() {
-  return {
-    app: 'calisthenics-15m',
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    months: store.months || {},
-    intensity: store.intensity || 'auto',
-    theme: store.theme || 'system'
-  };
-}
-
-function encodeSyncCode(payload) {
-  const json = JSON.stringify(payload);
-  const bytes = new TextEncoder().encode(json);
-  let bin = '';
-  bytes.forEach((b) => { bin += String.fromCharCode(b); });
-  return `CAL15:${btoa(bin)}`;
-}
-
-function parseIncomingBackup(rawText) {
-  const trimmed = String(rawText || '').trim();
-  if (!trimmed) throw new Error('EMPTY');
-  let jsonStr = trimmed;
-  if (trimmed.startsWith('CAL15:')) {
-    const b64 = trimmed.slice(6).replace(/\s+/g, '');
-    const bin = atob(b64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    jsonStr = new TextDecoder().decode(bytes);
-  }
-  const parsed = JSON.parse(jsonStr);
-  if (!parsed || typeof parsed !== 'object' || !parsed.months || typeof parsed.months !== 'object') {
-    throw new Error('INVALID_SCHEMA');
-  }
-  return parsed;
-}
-
-function countAllCompletedDays(monthsObj) {
-  let total = 0;
-  Object.values(monthsObj || {}).forEach((mo) => {
-    total += Object.values((mo && mo.completedDays) || {}).filter(Boolean).length;
-  });
-  return total;
-}
-
-function applyImportedBackup(parsed, mode) {
-  const beforeTotal = countAllCompletedDays(store.months);
-
-  if (mode === 'overwrite') {
-    store.months = parsed.months || {};
-    if (parsed.intensity) store.intensity = parsed.intensity;
-    if (parsed.theme) store.theme = parsed.theme;
-  } else {
-    // Union Merge: preserves all completed days & checked exercises from both devices
-    const incomingMonths = parsed.months || {};
-    Object.keys(incomingMonths).forEach((mk) => {
-      const inc = incomingMonths[mk] || {};
-      const dst = ensureMonth(mk);
-
-      const incDays = inc.completedDays || {};
-      Object.keys(incDays).forEach((dk) => {
-        if (incDays[dk]) dst.completedDays[dk] = true;
-      });
-
-      const incSteps = inc.checkedSteps || {};
-      Object.keys(incSteps).forEach((dk) => {
-        if (!dst.checkedSteps[dk]) dst.checkedSteps[dk] = {};
-        const stepMap = incSteps[dk] || {};
-        Object.keys(stepMap).forEach((sk) => {
-          if (stepMap[sk]) dst.checkedSteps[dk][sk] = true;
-        });
-      });
-    });
-  }
-
-  saveStore();
-  appState.intensity = store.intensity || 'auto';
-  appState.selectedDay = getSuggestedDay(appState.monthKey);
-  applyTheme(store.theme || 'system');
-  renderStatsView();
-
-  const afterTotal = countAllCompletedDays(store.months);
-  const monthCnt = Object.keys(store.months).length;
-  if (mode === 'overwrite') {
-    showSyncStatus(`덮어쓰기 완료! 총 ${monthCnt}개월 · ${afterTotal}일 기록으로 교체했습니다.`);
-  } else {
-    const added = Math.max(0, afterTotal - beforeTotal);
-    showSyncStatus(`병합 완료! 총 ${monthCnt}개월 · ${afterTotal}일 기록 반영됨 (신규 +${added}일)`);
-  }
-}
-
-function downloadJsonFile(payload) {
-  const jsonStr = JSON.stringify(payload, null, 2);
-  const filename = `calisthenics-backup-${appState.monthKey}.json`;
-  const blob = new Blob([jsonStr], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
-}
-
-async function copyTextSafe(text) {
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch (_) {}
-  try {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    const ok = document.execCommand('copy');
-    ta.remove();
-    return ok;
-  } catch (_) {
-    return false;
-  }
-}
-
+// Sync buttons
 document.querySelectorAll('[data-import-mode]').forEach((btn) => {
   btn.addEventListener('click', () => {
     appState.importMode = btn.getAttribute('data-import-mode');
@@ -1097,56 +1484,59 @@ document.querySelectorAll('[data-import-mode]').forEach((btn) => {
 });
 
 document.getElementById('btn-share-airdrop').addEventListener('click', async () => {
+  const prof = getActiveProfile();
+  if (!prof) { openOnboardingModal({ mode: 'first' }); return; }
   const payload = buildBackupPayload();
   const jsonStr = JSON.stringify(payload, null, 2);
-  const filename = `calisthenics-backup-${appState.monthKey}.json`;
+  const filename = getBackupFilename();
 
   try {
     if (typeof navigator.share === 'function') {
       const file = new File([jsonStr], filename, { type: 'application/json' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
-          title: '15분 칼리스테닉스 운동 기록 백업',
-          text: `${formatMonthLabel(appState.monthKey)} 운동 기록 파일입니다. 다른 기기에서 JSON 불러오기로 병합하세요.`,
+          title: `15분 칼리스테닉스 기록 (${prof.name})`,
+          text: `${prof.name}님의 ${formatMonthLabel(appState.monthKey)} 운동 기록입니다.`,
           files: [file]
         });
-        showSyncStatus('공유 시트(AirDrop 등)를 통해 기록을 전송했습니다.');
+        showSyncStatus(`"${prof.name}" 기록을 공유 시트(AirDrop 등)로 전송했습니다.`);
         return;
       }
-      // Fallback: share compact sync code via iOS Share Sheet (AirDrop / Messages / Notes)
       const code = encodeSyncCode(payload);
       await navigator.share({
-        title: '15분 칼리스테닉스 백업 코드',
+        title: `15분 칼리스테닉스 백업 코드 (${prof.name})`,
         text: code
       });
-      showSyncStatus('공유 시트로 백업 코드를 전송했습니다.');
+      showSyncStatus(`"${prof.name}" 백업 코드를 공유 시트로 전송했습니다.`);
       return;
     }
   } catch (err) {
     if (err && err.name === 'AbortError') return;
   }
 
-  // Fallback on non-HTTPS local HTTP or desktop without Web Share
   const code = encodeSyncCode(payload);
   const copied = await copyTextSafe(code);
   downloadJsonFile(payload);
   showSyncStatus(
     copied
-      ? '현재 주소(HTTP)에서는 AirDrop 시트가 제한되어 JSON 파일 저장 + 백업 코드 복사로 대체했습니다. (HTTPS 배포 시 AirDrop 바로 작동)'
-      : 'JSON 파일을 저장했습니다. (HTTPS 배포 시 아이폰 AirDrop 공유 시트가 바로 열립니다)'
+      ? `이 브라우저에서는 AirDrop 시트가 지원되지 않아 JSON 저장 + 백업 코드 복사로 대체했습니다.`
+      : `${filename} 파일을 저장했습니다.`
   );
 });
 
 document.getElementById('btn-export-data').addEventListener('click', () => {
+  if (!getActiveProfile()) { openOnboardingModal({ mode: 'first' }); return; }
   downloadJsonFile(buildBackupPayload());
-  showSyncStatus(`calisthenics-backup-${appState.monthKey}.json 파일을 저장했습니다.`);
+  showSyncStatus(`${getBackupFilename()} 파일을 저장했습니다.`);
 });
 
 document.getElementById('btn-copy-code').addEventListener('click', async () => {
+  const prof = getActiveProfile();
+  if (!prof) { openOnboardingModal({ mode: 'first' }); return; }
   const code = encodeSyncCode(buildBackupPayload());
   const ok = await copyTextSafe(code);
   if (ok) {
-    showSyncStatus('백업 코드를 복사했습니다! 다른 기기에서 붙여넣기 후 불러오기를 누르세요.');
+    showSyncStatus(`"${prof.name}" 백업 코드를 복사했습니다! 다른 기기에 붙여넣어 병합하세요.`);
   } else {
     document.getElementById('input-sync-code').value = code;
     showSyncStatus('아래 입력창에 백업 코드를 표시했습니다. 전체 선택해 복사하세요.');
@@ -1183,12 +1573,14 @@ document.getElementById('input-import-data').addEventListener('change', (e) => {
 });
 
 document.getElementById('btn-reset-month').addEventListener('click', () => {
-  if (confirm(`${formatMonthLabel(appState.monthKey)} 기록을 초기화할까요?`)) {
-    delete store.months[appState.monthKey];
+  const prof = getActiveProfile();
+  if (!prof) return;
+  if (confirm(`"${prof.name}"님의 ${formatMonthLabel(appState.monthKey)} 기록을 초기화할까요?`)) {
+    if (prof.months) delete prof.months[appState.monthKey];
     saveStore();
     appState.selectedDay = 1;
     renderStatsView();
-    showSyncStatus(`${formatMonthLabel(appState.monthKey)} 기록을 초기화했습니다.`);
+    showSyncStatus(`"${prof.name}"님의 ${formatMonthLabel(appState.monthKey)} 기록을 초기화했습니다.`);
   }
 });
 
@@ -1219,4 +1611,7 @@ if (window.matchMedia) {
 // Init
 applyTheme(store.theme);
 renderToday();
+if (!hasAnyProfile()) {
+  openOnboardingModal({ mode: 'first' });
+}
 hydrateFromIndexedDb();
