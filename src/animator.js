@@ -912,8 +912,73 @@ const CAMERA_PRESETS = {
   front: { label: '정면', yaw: -1.57, pitch: 0.22 },
   side: { label: '측면', yaw: 0.0, pitch: 0.20 },
   back: { label: '후면', yaw: 1.57, pitch: 0.24 },
-  top: { label: '위', yaw: -0.55, pitch: 1.48 }
+  top: { label: '위', yaw: -0.55, pitch: 1.50 }
 };
+
+// Unit Quaternion helpers for infinite, gimbal-lock-free 360° horizontal & vertical rotation
+function qNorm(q) {
+  const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+  return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
+}
+
+function qAxisAngle(ax, ay, az, rad) {
+  const h = rad * 0.5;
+  const s = Math.sin(h);
+  return [Math.cos(h), ax * s, ay * s, az * s];
+}
+
+function qMul(a, b) {
+  return [
+    a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+    a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+    a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+    a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]
+  ];
+}
+
+function qFromYawPitch(yaw, pitch) {
+  // Matches right-handed orbit: +yaw spins front right, +pitch tilts camera up overhead
+  return qNorm(qMul(qAxisAngle(1, 0, 0, -pitch), qAxisAngle(0, 1, 0, -yaw)));
+}
+
+function qRotateVec(v, q) {
+  const w = q[0], qx = q[1], qy = q[2], qz = q[3];
+  const tx = 2 * (qy * v[2] - qz * v[1]);
+  const ty = 2 * (qz * v[0] - qx * v[2]);
+  const tz = 2 * (qx * v[1] - qy * v[0]);
+  return [
+    v[0] + w * tx + (qy * tz - qz * ty),
+    v[1] + w * ty + (qz * tx - qx * tz),
+    v[2] + w * tz + (qx * ty - qy * tx)
+  ];
+}
+
+function qSlerp(a, b, t) {
+  let bx = b[1], by = b[2], bz = b[3], bw = b[0];
+  let dot = a[0] * bw + a[1] * bx + a[2] * by + a[3] * bz;
+  if (dot < 0) {
+    dot = -dot;
+    bw = -bw; bx = -bx; by = -by; bz = -bz;
+  }
+  if (dot > 0.9995) {
+    return qNorm([
+      a[0] + (bw - a[0]) * t,
+      a[1] + (bx - a[1]) * t,
+      a[2] + (by - a[2]) * t,
+      a[3] + (bz - a[3]) * t
+    ]);
+  }
+  const theta = Math.acos(Math.max(-1, Math.min(1, dot)));
+  const sinT = Math.sin(theta);
+  const s0 = Math.sin((1 - t) * theta) / sinT;
+  const s1 = Math.sin(t * theta) / sinT;
+  return [
+    a[0] * s0 + bw * s1,
+    a[1] * s0 + bx * s1,
+    a[2] * s0 + by * s1,
+    a[3] * s0 + bz * s1
+  ];
+}
 
 function lerp(a, b, t) {
   return a + (b - a) * t;
@@ -959,12 +1024,10 @@ export class ExerciseAnimator {
     this.onPhaseUpdate = options.onPhaseUpdate || null;
     this._lastPhaseText = '';
 
-    // 3D Orbit Camera state
-    this.yaw = -0.78;
-    this.pitch = 0.38;
+    // Free 360° Trackball Quaternion Camera (infinite horizontal & infinite vertical rotation!)
+    this.quat = qFromYawPitch(-0.78, 0.38);
+    this.targetQuat = null;
     this.zoom = 1.0;
-    this.targetYaw = null;
-    this.targetPitch = null;
     this.velYaw = 0;
     this.velPitch = 0;
     this.autoRotate = false;
@@ -986,10 +1049,10 @@ export class ExerciseAnimator {
         <div style="position:relative; flex:1; min-height:150px; width:100%; border-radius:12px; overflow:hidden; background:radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--primary) 10%, var(--card)), var(--content));">
           <canvas class="js-3d-canvas" style="width:100%; height:100%; display:block; touch-action:none; cursor:grab;"></canvas>
           <span class="js-drag-hint" style="position:absolute; left:8px; bottom:7px; font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; background:color-mix(in srgb, var(--card) 82%, transparent); border:1px solid var(--border); color:var(--muted-foreground); pointer-events:none;">
-            👆 드래그 360° · 상하 회전
+            👆 상하·좌우 360° 자유 회전
           </span>
           <span class="js-angle-pill" style="position:absolute; right:8px; top:7px; font-size:11px; font-weight:700; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; padding:2px 7px; border-radius:999px; background:color-mix(in srgb, var(--card) 82%, transparent); border:1px solid var(--border); color:var(--muted-foreground); pointer-events:none;">
-            각도 22°
+            3D 자유회전
           </span>
         </div>
         <div class="js-cam-bar" style="display:flex; align-items:center; justify-content:center; gap:4px; flex-wrap:wrap;">
@@ -1009,17 +1072,21 @@ export class ExerciseAnimator {
     this.camBar = this.container.querySelector('.js-cam-bar');
   }
 
+  _applyTrackballDelta(dYaw, dPitch) {
+    // Screen-space incremental trackball rotation: completely unclamped in BOTH horizontal & vertical axes!
+    const qY = qAxisAngle(0, 1, 0, -dYaw);
+    const qX = qAxisAngle(1, 0, 0, -dPitch);
+    this.quat = qNorm(qMul(qX, qMul(qY, this.quat)));
+  }
+
   _bindInteractions() {
     const c = this.canvas;
-    const MIN_PITCH = -0.25;
-    const MAX_PITCH = 1.55; // ~88.8° near straight top-down bird's-eye view!
 
     const onDown = (e) => {
       this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.dragging = true;
       this.autoRotate = false;
-      this.targetYaw = null;
-      this.targetPitch = null;
+      this.targetQuat = null;
       this.velYaw = 0;
       this.velPitch = 0;
       this.lastPtrX = e.clientX;
@@ -1058,9 +1125,8 @@ export class ExerciseAnimator {
       this.lastPtrY = e.clientY;
 
       const dYaw = dx * 0.013;
-      const dPitch = dy * 0.015;
-      this.yaw += dYaw;
-      this.pitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, this.pitch + dPitch));
+      const dPitch = dy * 0.014;
+      this._applyTrackballDelta(dYaw, dPitch);
       this.velYaw = dYaw;
       this.velPitch = dPitch;
     };
@@ -1096,14 +1162,12 @@ export class ExerciseAnimator {
         const mode = btn.getAttribute('data-cam');
         if (mode === 'auto') {
           this.autoRotate = !this.autoRotate;
-          this.targetYaw = null;
-          this.targetPitch = null;
+          this.targetQuat = null;
         } else if (CAMERA_PRESETS[mode]) {
           this.autoRotate = false;
           this.velYaw = 0;
           this.velPitch = 0;
-          this.targetYaw = CAMERA_PRESETS[mode].yaw;
-          this.targetPitch = CAMERA_PRESETS[mode].pitch;
+          this.targetQuat = qFromYawPitch(CAMERA_PRESETS[mode].yaw, CAMERA_PRESETS[mode].pitch);
         }
         this._updateCamButtons();
       });
@@ -1129,8 +1193,9 @@ export class ExerciseAnimator {
 
     // Smoothly frame ideal angle if user hasn't manually turned it
     if (!this.hasInteracted && !this.autoRotate) {
-      this.targetYaw = def.defaultYaw !== undefined ? def.defaultYaw : -0.78;
-      this.targetPitch = def.defaultPitch !== undefined ? def.defaultPitch : 0.38;
+      const y = def.defaultYaw !== undefined ? def.defaultYaw : -0.78;
+      const p = def.defaultPitch !== undefined ? def.defaultPitch : 0.38;
+      this.targetQuat = qFromYawPitch(y, p);
     }
     this._render(0);
   }
@@ -1154,24 +1219,24 @@ export class ExerciseAnimator {
         this.accumMs += dt * this.speed;
       }
 
-      // Camera inertia, preset easing, or auto-orbit
+      // Camera inertia, smooth SLERP preset easing, or auto-orbit
       if (!this.dragging) {
         if (this.autoRotate) {
-          this.yaw += dt * 0.00075;
-        } else if (this.targetYaw !== null && this.targetPitch !== null) {
-          // Shortest angular delta
-          let diff = ((this.targetYaw - this.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-          this.yaw += diff * 0.14;
-          this.pitch += (this.targetPitch - this.pitch) * 0.14;
-          if (Math.abs(diff) < 0.005 && Math.abs(this.targetPitch - this.pitch) < 0.005) {
-            this.yaw = this.targetYaw;
-            this.pitch = this.targetPitch;
-            this.targetYaw = null;
-            this.targetPitch = null;
+          this.quat = qNorm(qMul(this.quat, qAxisAngle(0, 1, 0, -dt * 0.00075)));
+        } else if (this.targetQuat !== null) {
+          this.quat = qSlerp(this.quat, this.targetQuat, 0.16);
+          const dot = Math.abs(
+            this.quat[0] * this.targetQuat[0] +
+            this.quat[1] * this.targetQuat[1] +
+            this.quat[2] * this.targetQuat[2] +
+            this.quat[3] * this.targetQuat[3]
+          );
+          if (dot > 0.9997) {
+            this.quat = this.targetQuat;
+            this.targetQuat = null;
           }
-        } else {
-          this.yaw += this.velYaw;
-          this.pitch = Math.max(-0.25, Math.min(1.55, this.pitch + this.velPitch));
+        } else if (this.velYaw !== 0 || this.velPitch !== 0) {
+          this._applyTrackballDelta(this.velYaw, this.velPitch);
           this.velYaw *= 0.91;
           this.velPitch *= 0.91;
           if (Math.abs(this.velYaw) < 0.0004) this.velYaw = 0;
@@ -1237,23 +1302,14 @@ export class ExerciseAnimator {
     const targetY = def.targetY !== undefined ? def.targetY : 0.72;
     const camDist = (def.dist !== undefined ? def.dist : 3.4) / this.zoom;
     const focal = Math.min(w, h) * 1.48;
-    const cosY = Math.cos(this.yaw);
-    const sinY = Math.sin(this.yaw);
-    const cosP = Math.cos(this.pitch);
-    const sinP = Math.sin(this.pitch);
+    const q = this.quat;
 
-    // Exact right-handed orbit camera looking DOWN from +pitch overhead:
-    // +pitch elevates camera above target so head (dy > 0) is CLOSER (smaller cz) and drawn on top!
+    // Free 360° Quaternion projection (infinite horizontal & vertical rotation, zero gimbal lock!)
     const project = (pt) => {
-      const dx = pt[0];
-      const dy = pt[1] - targetY;
-      const dz = pt[2];
-      const rx = dx * cosY - dz * sinY;
-      const rz = dx * sinY + dz * cosY;
-      const ry = dy * cosP + rz * sinP;
-      const cz = -dy * sinP + rz * cosP + camDist;
+      const r = qRotateVec([pt[0], pt[1] - targetY, pt[2]], q);
+      const cz = r[2] + camDist;
       const sc = focal / Math.max(0.45, cz);
-      return { x: w * 0.5 + rx * sc, y: h * 0.53 - ry * sc, z: cz, sc };
+      return { x: w * 0.5 + r[0] * sc, y: h * 0.53 - r[1] * sc, z: cz, sc };
     };
 
     // 1. Draw 3D Exercise Mat on y = 0 plane
@@ -1338,10 +1394,11 @@ export class ExerciseAnimator {
     ctx.fillText('FRONT', frontMark.x, frontMark.y + 4);
     ctx.restore();
 
-    // Sync live angle badge
+    // Sync live angle badge (world up vector tilt in camera view: -90° bottom ~ +90° top)
     if (this.angleEl) {
-      const deg = Math.round(this.pitch / DEG);
-      const txt = `높이 ${deg}°`;
+      const upInCam = qRotateVec([0, 1, 0], q);
+      const elevDeg = Math.round(Math.asin(Math.max(-1, Math.min(1, -upInCam[2]))) / DEG);
+      const txt = upInCam[1] < 0 ? `뒤집힘 ${elevDeg}°` : `높이 ${elevDeg}°`;
       if (this._lastAngleText !== txt) {
         this._lastAngleText = txt;
         this.angleEl.textContent = txt;
