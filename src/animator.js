@@ -986,7 +986,10 @@ export class ExerciseAnimator {
         <div style="position:relative; flex:1; min-height:150px; width:100%; border-radius:12px; overflow:hidden; background:radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--primary) 10%, var(--card)), var(--content));">
           <canvas class="js-3d-canvas" style="width:100%; height:100%; display:block; touch-action:none; cursor:grab;"></canvas>
           <span class="js-drag-hint" style="position:absolute; left:8px; bottom:7px; font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px; background:color-mix(in srgb, var(--card) 82%, transparent); border:1px solid var(--border); color:var(--muted-foreground); pointer-events:none;">
-            👆 드래그 360° 회전
+            👆 드래그 360° · 상하 회전
+          </span>
+          <span class="js-angle-pill" style="position:absolute; right:8px; top:7px; font-size:11px; font-weight:700; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; padding:2px 7px; border-radius:999px; background:color-mix(in srgb, var(--card) 82%, transparent); border:1px solid var(--border); color:var(--muted-foreground); pointer-events:none;">
+            각도 22°
           </span>
         </div>
         <div class="js-cam-bar" style="display:flex; align-items:center; justify-content:center; gap:4px; flex-wrap:wrap;">
@@ -1002,13 +1005,14 @@ export class ExerciseAnimator {
     this.canvas = this.container.querySelector('.js-3d-canvas');
     this.ctx = this.canvas.getContext('2d');
     this.hintEl = this.container.querySelector('.js-drag-hint');
+    this.angleEl = this.container.querySelector('.js-angle-pill');
     this.camBar = this.container.querySelector('.js-cam-bar');
   }
 
   _bindInteractions() {
     const c = this.canvas;
-    const MIN_PITCH = -0.18;
-    const MAX_PITCH = 1.54; // ~88.2° near straight top-down bird's-eye view!
+    const MIN_PITCH = -0.25;
+    const MAX_PITCH = 1.55; // ~88.8° near straight top-down bird's-eye view!
 
     const onDown = (e) => {
       this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1053,8 +1057,8 @@ export class ExerciseAnimator {
       this.lastPtrX = e.clientX;
       this.lastPtrY = e.clientY;
 
-      const dYaw = dx * 0.012;
-      const dPitch = dy * 0.011;
+      const dYaw = dx * 0.013;
+      const dPitch = dy * 0.015;
       this.yaw += dYaw;
       this.pitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, this.pitch + dPitch));
       this.velYaw = dYaw;
@@ -1167,7 +1171,7 @@ export class ExerciseAnimator {
           }
         } else {
           this.yaw += this.velYaw;
-          this.pitch = Math.max(-0.18, Math.min(1.54, this.pitch + this.velPitch));
+          this.pitch = Math.max(-0.25, Math.min(1.55, this.pitch + this.velPitch));
           this.velYaw *= 0.91;
           this.velPitch *= 0.91;
           if (Math.abs(this.velYaw) < 0.0004) this.velYaw = 0;
@@ -1333,6 +1337,16 @@ export class ExerciseAnimator {
     ctx.textAlign = 'center';
     ctx.fillText('FRONT', frontMark.x, frontMark.y + 4);
     ctx.restore();
+
+    // Sync live angle badge
+    if (this.angleEl) {
+      const deg = Math.round(this.pitch / DEG);
+      const txt = `높이 ${deg}°`;
+      if (this._lastAngleText !== txt) {
+        this._lastAngleText = txt;
+        this.angleEl.textContent = txt;
+      }
+    }
 
     // Sync motion phase & breathing pill
     const activeFrame = localT < 0.5 ? fA : fB;
