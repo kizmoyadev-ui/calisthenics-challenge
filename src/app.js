@@ -9,11 +9,12 @@ import {
   loadLocalSync,
   loadFromIndexedDb,
   saveDual,
+  clearAllStorage,
   requestPersistentStorage
-} from './storage.js';
-import { ExerciseAnimator } from './animator.js?v=8';
+} from './storage.js?v=9';
+import { ExerciseAnimator } from './animator.js?v=9';
 
-const APP_VERSION = 'v1.8';
+const APP_VERSION = 'v1.9';
 const TOTAL_SEC = 900;
 
 // =========================================================================
@@ -1586,6 +1587,45 @@ document.getElementById('btn-reset-month').addEventListener('click', () => {
     showSyncStatus(`"${prof.name}"님의 ${formatMonthLabel(appState.monthKey)} 기록을 초기화했습니다.`);
   }
 });
+
+document.getElementById('btn-reset-profile-data').addEventListener('click', () => {
+  const prof = getActiveProfile();
+  if (!prof) return;
+  if (confirm(`"${prof.name}"님의 모든 월 운동 기록을 전부 비울까요? (프로필 이름은 유지됩니다)`)) {
+    prof.months = {};
+    prof.intensity = 'auto';
+    saveStore();
+    appState.intensity = 'auto';
+    appState.selectedDay = 1;
+    renderStatsView();
+    showSyncStatus(`"${prof.name}"님의 모든 운동 기록을 비웠습니다.`);
+  }
+});
+
+async function handleResetAll() {
+  if (!confirm('이 기기에 저장된 모든 가족 프로필과 운동 데이터를 완전히 삭제하고 처음 상태로 초기화할까요?')) {
+    return;
+  }
+  await clearAllStorage();
+  store.profiles = {};
+  store.activeProfileId = null;
+  store.legacyMonths = null;
+  store.legacyIntensity = 'auto';
+  store.theme = 'system';
+  store.updatedAt = 0;
+
+  appState.intensity = 'auto';
+  appState.monthKey = getCurrentMonthKey();
+  appState.selectedDay = 1;
+
+  closeProfileManager();
+  applyTheme('system');
+  switchNav('today');
+  openOnboardingModal({ mode: 'first' });
+}
+
+document.getElementById('btn-reset-all').addEventListener('click', handleResetAll);
+document.getElementById('btn-mgr-reset-all').addEventListener('click', handleResetAll);
 
 // PWA Install Prompt & Service Worker
 let deferredPrompt = null;
