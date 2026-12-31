@@ -4,22 +4,22 @@ import {
   INTENSITY_PRESETS,
   MONTH_PLAN as BW_MONTH_PLAN,
   buildDayTimeline as buildBwDayTimeline
-} from './data/program.js?v=11';
+} from './data/program.js?v=12';
 import {
   KB_EXERCISES,
   KB_MONTH_PLAN,
   buildKbDayTimeline
-} from './data/kettlebell.js?v=11';
+} from './data/kettlebell.js?v=12';
 import {
   loadLocalSync,
   loadFromIndexedDb,
   saveDual,
   clearAllStorage,
   requestPersistentStorage
-} from './storage.js?v=11';
-import { ExerciseAnimator } from './animator.js?v=11';
+} from './storage.js?v=12';
+import { ExerciseAnimator } from './animator.js?v=12';
 
-const APP_VERSION = 'v2.1';
+const APP_VERSION = 'v2.2';
 const TOTAL_SEC = 900;
 
 const PROGRAMS = {
@@ -30,8 +30,8 @@ const PROGRAMS = {
     exercises: BW_EXERCISES,
     monthPlan: BW_MONTH_PLAN,
     buildTimeline: buildBwDayTimeline,
-    defaultLibEx: 'squat',
-    libCategories: ['전체', '하체', '상체 밀기', '등·자세', '코어', '전신·유산소', '스트레칭'],
+    defaultLibEx: 'archer_pushup',
+    libCategories: ['전체', '스킬·플로우', '상체 밀기', '등·자세', '하체', '코어', '전신·유산소', '스트레칭'],
     storageField: 'months'
   },
   kb: {
