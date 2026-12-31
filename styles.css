@@ -328,8 +328,8 @@ button, a, label {
 
 .anim-canvas {
   width: 100%;
-  max-width: 280px;
-  height: 170px;
+  max-width: 100%;
+  height: 235px;
 }
 
 /* Bottom Navigation */
