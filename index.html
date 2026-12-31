@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=9" />
+  <link rel="stylesheet" href="./styles.css?v=10" />
 </head>
 <body>
   <div class="app-shell">
@@ -21,15 +21,25 @@
         <div class="row-wrap" style="gap:6px;">
           <span id="hdr-month-badge" class="pill pill-primary">2026년 12월</span>
           <span id="hdr-progress-badge" class="pill mono">0 / 30일</span>
-          <span id="hdr-version-badge" class="pill mono muted" style="font-size:11px; padding:2px 8px;">v1.9</span>
+          <span id="hdr-version-badge" class="pill mono muted" style="font-size:11px; padding:2px 8px;">v2.0</span>
         </div>
-        <h1 style="margin:6px 0 0; font-size:19px; font-weight:800; letter-spacing:-0.3px;">15분 칼리스테닉스 챌린지</h1>
+        <h1 id="hdr-app-title" style="margin:6px 0 0; font-size:19px; font-weight:800; letter-spacing:-0.3px;">15분 칼리스테닉스 챌린지</h1>
       </div>
       <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
         <button id="btn-profile-pill" class="btn btn-sm" aria-label="사용자 전환">🔥 사용자 ▾</button>
         <button id="btn-theme" class="btn btn-sm" aria-label="테마 전환">테마</button>
       </div>
     </header>
+
+    <!-- Program Mode Switcher: Bodyweight vs Single Kettlebell -->
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:5px;">
+      <button id="btn-prog-bw" class="chip" data-program="bw" data-active="true" style="width:100%; text-align:center; padding:8px 6px; font-size:13px;">
+        🏃 맨몸 15분
+      </button>
+      <button id="btn-prog-kb" class="chip" data-program="kb" data-active="false" style="width:100%; text-align:center; padding:8px 6px; font-size:13px;">
+        🏋️ 케틀벨 15분
+      </button>
+    </div>
 
     <!-- VIEW 1: TODAY'S WORKOUT & CHECKLIST -->
     <main id="view-today" style="display:flex; flex-direction:column; gap:12px;">
@@ -385,7 +395,10 @@
       <div class="anim-stage">
         <div class="row-between" style="width:100%;">
           <span id="modal-ex-target" class="muted" style="font-size:12px;">대퇴사두 · 둔근</span>
-          <button id="btn-modal-speed" class="btn btn-sm mono" style="padding:3px 8px;">1.0x</button>
+          <div style="display:flex; gap:4px; align-items:center;">
+            <button id="btn-modal-flip-hand" class="btn btn-sm hidden" style="padding:3px 8px;">왼손/오른손 전환</button>
+            <button id="btn-modal-speed" class="btn btn-sm mono" style="padding:3px 8px;">1.0x</button>
+          </div>
         </div>
         <div id="modal-anim-box" class="anim-canvas"></div>
         <div class="row-wrap" style="justify-content:center;">
@@ -478,6 +491,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/app.js?v=9"></script>
+  <script type="module" src="./src/app.js?v=10"></script>
 </body>
 </html>
