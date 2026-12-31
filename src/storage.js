@@ -121,6 +121,21 @@ export function saveDual(data) {
   return payload.updatedAt;
 }
 
+export async function clearAllStorage() {
+  try {
+    localStorage.removeItem(LS_KEY);
+  } catch (_) {}
+  try {
+    const db = await openDb();
+    await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(IDB_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+  } catch (_) {}
+}
+
 export async function requestPersistentStorage() {
   try {
     if (navigator.storage && navigator.storage.persist) {
