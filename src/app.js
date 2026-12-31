@@ -4,22 +4,22 @@ import {
   INTENSITY_PRESETS,
   MONTH_PLAN as BW_MONTH_PLAN,
   buildDayTimeline as buildBwDayTimeline
-} from './data/program.js?v=10';
+} from './data/program.js?v=11';
 import {
   KB_EXERCISES,
   KB_MONTH_PLAN,
   buildKbDayTimeline
-} from './data/kettlebell.js?v=10';
+} from './data/kettlebell.js?v=11';
 import {
   loadLocalSync,
   loadFromIndexedDb,
   saveDual,
   clearAllStorage,
   requestPersistentStorage
-} from './storage.js?v=10';
-import { ExerciseAnimator } from './animator.js?v=10';
+} from './storage.js?v=11';
+import { ExerciseAnimator } from './animator.js?v=11';
 
-const APP_VERSION = 'v2.0';
+const APP_VERSION = 'v2.1';
 const TOTAL_SEC = 900;
 
 const PROGRAMS = {
@@ -31,16 +31,18 @@ const PROGRAMS = {
     monthPlan: BW_MONTH_PLAN,
     buildTimeline: buildBwDayTimeline,
     defaultLibEx: 'squat',
+    libCategories: ['전체', '하체', '상체 밀기', '등·자세', '코어', '전신·유산소', '스트레칭'],
     storageField: 'months'
   },
   kb: {
     id: 'kb',
-    title: '15분 싱글 케틀벨 챌린지',
-    shortLabel: '케틀벨 15분',
+    title: '15분 하이브리드 벨 챌린지',
+    shortLabel: '하이브리드 벨 15분',
     exercises: KB_EXERCISES,
     monthPlan: KB_MONTH_PLAN,
     buildTimeline: buildKbDayTimeline,
-    defaultLibEx: 'kb_swing_r',
+    defaultLibEx: 'kb_chest_squeeze',
+    libCategories: ['전체', '가슴', '이두·삼두', '어깨', '등·자세', '하체', '코어', '전신·유산소', '스트레칭'],
     storageField: 'kbMonths'
   }
 };
@@ -674,6 +676,10 @@ function renderToday() {
             ? '<span class="pill" style="padding:1px 6px; font-size:11px;">교대</span>'
             : '';
 
+    const gripPill = step.grip
+      ? `<span class="pill" style="padding:1px 6px; font-size:11px; color:var(--muted-foreground);">${step.grip}</span>`
+      : '';
+
     html += `
       <div class="ex-item" data-done="${checked}">
         <button class="check-btn" data-check-key="${step.stepKey}" data-checked="${checked}" aria-label="${step.title} 완료 체크">
@@ -681,7 +687,7 @@ function renderToday() {
         </button>
         <div style="flex:1; min-width:0; cursor:pointer;" data-open-ex="${step.exerciseId}">
           <div style="font-size:13.5px; font-weight:700; display:flex; align-items:center; gap:5px; flex-wrap:wrap; ${checked ? 'text-decoration:line-through; opacity:0.75;' : ''}">
-            <span>${step.title}</span>${handPill}
+            <span>${step.title}</span>${handPill}${gripPill}
           </div>
           <div class="muted" style="font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
             ${step.duration}초 · ${step.target}
@@ -829,13 +835,14 @@ function renderLibraryView() {
   document.getElementById('btn-lib-speed').textContent = `${appState.libSpeed.toFixed(1)}x`;
 
   document.getElementById('lib-ex-name').textContent = `${ex.name} (${ex.en})`;
-  document.getElementById('lib-ex-target').textContent = `타겟: ${ex.target} · 호흡: ${ex.breath}`;
+  document.getElementById('lib-ex-target').textContent = `${ex.grip ? `그립: ${ex.grip} · ` : ''}타겟: ${ex.target} · 호흡: ${ex.breath}`;
   document.getElementById('lib-ex-cat').textContent = ex.category;
   document.getElementById('lib-ex-cues').innerHTML = ex.cues.map((c) => `<li>${c}</li>`).join('');
   document.getElementById('lib-ex-avoid').textContent = ex.avoid ? `주의: ${ex.avoid}` : '';
 
   const filtersEl = document.getElementById('lib-filters');
-  filtersEl.innerHTML = LIB_CATEGORIES.map((cat) => `
+  const cats = prog.libCategories || LIB_CATEGORIES;
+  filtersEl.innerHTML = cats.map((cat) => `
     <button class="chip" data-lib-cat="${cat}" data-active="${appState.libCategory === cat}">${cat}</button>
   `).join('');
   filtersEl.querySelectorAll('[data-lib-cat]').forEach((btn) => {
@@ -968,7 +975,7 @@ function openDetailModal(exId) {
 
   document.getElementById('btn-modal-speed').textContent = `${appState.modalSpeed.toFixed(1)}x`;
   document.getElementById('modal-ex-name').textContent = ex.name;
-  document.getElementById('modal-ex-en').textContent = ex.en;
+  document.getElementById('modal-ex-en').textContent = ex.grip ? `${ex.en} · ${ex.grip}` : ex.en;
   document.getElementById('modal-ex-target').textContent = `타겟: ${ex.target}`;
   document.getElementById('modal-ex-cues').innerHTML = ex.cues.map((c) => `<li>${c}</li>`).join('');
   document.getElementById('modal-ex-avoid').textContent = ex.avoid ? `주의: ${ex.avoid}` : '';
