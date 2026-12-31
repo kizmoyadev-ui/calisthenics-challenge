@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta id="meta-theme-color" name="theme-color" content="#0b1120" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="15분 칼리스테닉스" />
+  <title>15분 칼리스테닉스 한 달 챌린지</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top App Header -->
+    <header class="row-between">
+      <div>
+        <div class="row-wrap" style="gap:6px;">
+          <span id="hdr-month-badge" class="pill pill-primary">2026년 12월</span>
+          <span id="hdr-progress-badge" class="pill mono">0 / 30일</span>
+        </div>
+        <h1 style="margin:6px 0 0; font-size:19px; font-weight:800; letter-spacing:-0.3px;">15분 칼리스테닉스 챌린지</h1>
+      </div>
+      <button id="btn-theme" class="btn btn-sm" aria-label="테마 전환">테마</button>
+    </header>
+
+    <!-- VIEW 1: TODAY'S WORKOUT & CHECKLIST -->
+    <main id="view-today" style="display:flex; flex-direction:column; gap:12px;">
+      <!-- Today Hero Card -->
+      <section class="card" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="row-between">
+          <div class="row-wrap">
+            <span id="today-day-pill" class="pill pill-primary mono">DAY 1</span>
+            <span id="today-week-pill" class="pill">1주차 · 기초 적응</span>
+            <span id="today-done-pill" class="pill pill-success hidden">완료됨 ✓</span>
+          </div>
+          <div style="display:flex; gap:4px;">
+            <button id="btn-day-prev" class="btn btn-sm" aria-label="이전 날">◀</button>
+            <button id="btn-day-next" class="btn btn-sm" aria-label="다음 날">▶</button>
+          </div>
+        </div>
+
+        <div>
+          <h2 id="today-title" style="margin:0; font-size:18px; font-weight:800;">전신 밸런스 기초</h2>
+          <p id="today-meta" class="muted" style="margin:4px 0 0; font-size:12px;">
+            총 15분 00초 · 6동작 × 2라운드 · 운동 35초 / 휴식 25초
+          </p>
+        </div>
+
+        <!-- Live Animated Lead Movement Preview -->
+        <div class="anim-stage">
+          <div class="row-between" style="width:100%;">
+            <span id="today-preview-label" class="muted" style="font-size:12px; font-weight:600;">대표 동작 미리보기</span>
+            <button id="btn-today-speed" class="btn btn-sm mono" style="padding:3px 8px;">1.0x</button>
+          </div>
+          <div id="today-anim-box" class="anim-canvas" style="height:152px;"></div>
+          <div class="row-wrap" style="justify-content:center;">
+            <span id="today-motion-pill" class="pill pill-primary">자세 가이드</span>
+            <span id="today-breath-pill" class="pill">호흡 가이드</span>
+          </div>
+        </div>
+
+        <!-- Intensity Override Chips -->
+        <div id="intensity-bar" class="scroll-x"></div>
+
+        <!-- Start 15-min Guided Player -->
+        <button id="btn-start-workout" class="btn btn-primary btn-block">
+          ▶ 오늘의 15분 운동 바로 시작
+        </button>
+
+        <!-- Per-day progress bar -->
+        <div style="display:flex; flex-direction:column; gap:5px;">
+          <div class="row-between" style="font-size:12px;">
+            <span class="muted">오늘 동작 달성률</span>
+            <span id="today-check-stat" class="mono" style="font-weight:700;">0 / 12 완료</span>
+          </div>
+          <div class="progress-track">
+            <div id="today-check-bar" class="progress-fill" style="width:0%;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Today's Exercise Checklist -->
+      <section class="card" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="row-between">
+          <div>
+            <h3 style="margin:0; font-size:15px; font-weight:700;">오늘 수행할 동작 순서</h3>
+            <p class="muted" style="margin:2px 0 0; font-size:12px;">동작을 눌러 애니메이션 자세를 확인하고 완료 체크하세요</p>
+          </div>
+          <button id="btn-toggle-day-complete" class="btn btn-sm">오늘 완료 체크</button>
+        </div>
+        <div id="today-checklist" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </section>
+    </main>
+
+    <!-- VIEW 2: 30-DAY MONTHLY CALENDAR -->
+    <main id="view-month" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+      <section class="card" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="row-between">
+          <button id="btn-month-prev" class="btn btn-sm">◀ 이전 달</button>
+          <div style="text-align:center;">
+            <div id="month-label" style="font-size:16px; font-weight:800;">2026년 12월</div>
+            <div id="month-sub" class="muted" style="font-size:12px;">매달 새롭게 진행하는 30일 챌린지</div>
+          </div>
+          <button id="btn-month-next" class="btn btn-sm">다음 달 ▶</button>
+        </div>
+
+        <div class="progress-track">
+          <div id="month-progress-fill" class="progress-fill" style="width:0%; background:var(--success);"></div>
+        </div>
+        <div class="row-between" style="font-size:12px;">
+          <span id="month-summary-left" class="muted">0 / 30일 완주 (0%)</span>
+          <button id="btn-month-current" class="btn btn-sm" style="padding:3px 8px;">이번 달로</button>
+        </div>
+
+        <!-- 4 Weeks Grouped Calendar -->
+        <div id="month-weeks-container" style="display:flex; flex-direction:column; gap:12px;"></div>
+      </section>
+
+      <!-- Selected Day Quick Preview Card -->
+      <section id="month-day-preview" class="card" style="display:flex; flex-direction:column; gap:10px;"></section>
+    </main>
+
+    <!-- VIEW 3: ANIMATED EXERCISE LIBRARY -->
+    <main id="view-library" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+      <section class="card" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="row-between">
+          <div>
+            <h2 style="margin:0; font-size:16px; font-weight:800;">동작 애니메이션 도감</h2>
+            <p class="muted" style="margin:2px 0 0; font-size:12px;">관절 움직임과 타겟 근육·호흡을 슬로우모션으로 확인하세요</p>
+          </div>
+          <button id="btn-lib-speed" class="btn btn-sm mono">1.0x</button>
+        </div>
+
+        <!-- Live Animated Preview Stage -->
+        <div class="anim-stage">
+          <div id="lib-anim-box" class="anim-canvas"></div>
+          <div class="row-wrap" style="justify-content:center;">
+            <span id="lib-phase-pill" class="pill pill-primary">움직임 가이드</span>
+            <span id="lib-breath-pill" class="pill">호흡 가이드</span>
+          </div>
+        </div>
+
+        <div class="subcard" style="display:flex; flex-direction:column; gap:6px;">
+          <div class="row-between">
+            <div>
+              <div id="lib-ex-name" style="font-size:15px; font-weight:800;">에어 스쿼트</div>
+              <div id="lib-ex-target" class="muted" style="font-size:12px;">대퇴사두 · 둔근</div>
+            </div>
+            <span id="lib-ex-cat" class="pill">하체</span>
+          </div>
+          <ul id="lib-ex-cues" style="margin:4px 0 0; padding-left:18px; font-size:12.5px;"></ul>
+          <div id="lib-ex-avoid" style="font-size:12px; color:var(--warning); margin-top:2px;"></div>
+        </div>
+
+        <!-- Category Filter Chips -->
+        <div id="lib-filters" class="scroll-x"></div>
+
+        <!-- Exercise Selector List -->
+        <div id="lib-list" style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px;"></div>
+      </section>
+    </main>
+
+    <!-- VIEW 4: STATS & MOBILE APP INSTALL -->
+    <main id="view-stats" class="hidden" style="display:flex; flex-direction:column; gap:12px;">
+      <section class="card" style="display:flex; flex-direction:column; gap:12px;">
+        <h2 style="margin:0; font-size:16px; font-weight:800;">월간 달성 리포트</h2>
+        <div class="stat-grid">
+          <div class="subcard" style="text-align:center;">
+            <div class="muted" style="font-size:12px;">이번 달 완료</div>
+            <div id="stat-done-days" class="mono" style="font-size:20px; font-weight:800; margin-top:2px;">0일</div>
+          </div>
+          <div class="subcard" style="text-align:center;">
+            <div class="muted" style="font-size:12px;">최장 연속</div>
+            <div id="stat-streak" class="mono" style="font-size:20px; font-weight:800; margin-top:2px;">0일</div>
+          </div>
+          <div class="subcard" style="text-align:center;">
+            <div class="muted" style="font-size:12px;">누적 시간</div>
+            <div id="stat-total-mins" class="mono" style="font-size:20px; font-weight:800; margin-top:2px;">0분</div>
+          </div>
+        </div>
+
+        <!-- Monthly History Bars -->
+        <div class="subcard" style="display:flex; flex-direction:column; gap:8px;">
+          <div style="font-size:13px; font-weight:700;">월별 챌린지 히스토리</div>
+          <div id="monthly-history-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+
+        <!-- Multi-Device Sync: AirDrop / Backup / Merge / Restore -->
+        <div class="subcard" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="row-between">
+            <div style="font-size:13px; font-weight:700;">기기 간 기록 이동 · 병합</div>
+            <span class="pill" style="font-size:12px;">AirDrop · JSON · 코드</span>
+          </div>
+
+          <!-- Import Mode Selector -->
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            <div class="muted" style="font-size:12px;">불러오기 방식</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+              <button id="btn-mode-merge" class="chip" data-import-mode="merge" data-active="true" style="width:100%; text-align:center;">
+                병합 (합치기 · 권장)
+              </button>
+              <button id="btn-mode-overwrite" class="chip" data-import-mode="overwrite" data-active="false" style="width:100%; text-align:center;">
+                덮어쓰기 (교체)
+              </button>
+            </div>
+          </div>
+
+          <!-- Export Actions -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <button id="btn-share-airdrop" class="btn btn-primary btn-sm">AirDrop / 공유</button>
+            <button id="btn-export-data" class="btn btn-sm">JSON 파일 저장</button>
+          </div>
+
+          <!-- Import & Code Actions -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <label class="btn btn-sm" style="cursor:pointer;">
+              JSON 불러오기
+              <input id="input-import-data" type="file" accept=".json,application/json,text/plain" style="display:none;" />
+            </label>
+            <button id="btn-copy-code" class="btn btn-sm">백업 코드 복사</button>
+          </div>
+
+          <!-- Quick Paste Sync Code Box -->
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <textarea id="input-sync-code" rows="2" placeholder="다른 기기에서 복사한 백업 코드(또는 JSON)를 여기에 붙여넣으세요"
+              style="width:100%; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--foreground); padding:8px 10px; font-size:12px; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; resize:vertical;"></textarea>
+            <button id="btn-apply-code" class="btn btn-sm">붙여넣은 코드로 불러오기</button>
+          </div>
+
+          <div id="sync-status-msg" class="hidden" style="font-size:12px; padding:8px 10px; border-radius:9px; background:var(--card); border:1px solid var(--border);"></div>
+        </div>
+
+        <div class="row-between">
+          <span class="muted" style="font-size:12px;">현재 선택된 월의 기록만 지웁니다</span>
+          <button id="btn-reset-month" class="btn btn-sm" style="color:var(--error);">현재 월 초기화</button>
+        </div>
+      </section>
+
+      <!-- Mobile App (PWA) Install Guide -->
+      <section class="card" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="row-between">
+          <h2 style="margin:0; font-size:16px; font-weight:800;">모바일 앱 설치 (PWA)</h2>
+          <span id="pwa-status-pill" class="pill">IndexedDB 이중 보호</span>
+        </div>
+        <div id="ios-status-note" class="subcard" style="font-size:12px; display:flex; flex-direction:column; gap:4px;">
+          <div><strong>저장소 보호</strong>: <span id="storage-persist-status" class="muted">IndexedDB + localStorage 이중 저장 활성화</span></div>
+          <div><strong>타이머 보정</strong>: <span class="muted">시스템 시계(Date.now) 기반 오차 자동 보정 적용됨</span></div>
+        </div>
+        <p class="muted" style="margin:0; font-size:12.5px;">
+          앱스토어 심사 없이 지금 바로 스마트폰 홈 화면에 설치해 네이티브 앱처럼 전체 화면·오프라인·화면 꺼짐 방지 기능으로 매달 실행할 수 있습니다.
+        </p>
+        <button id="btn-pwa-install" class="btn btn-primary btn-block hidden">
+          스마트폰에 앱 바로 설치하기
+        </button>
+        <div class="subcard" style="display:flex; flex-direction:column; gap:6px; font-size:12.5px;">
+          <div><strong>iPhone (Safari)</strong>: 하단 <strong>공유 버튼(□↑)</strong> → <strong>"홈 화면에 추가"</strong> 선택</div>
+          <div><strong>Android (Chrome)</strong>: 우측 상단 <strong>메뉴(⋮)</strong> → <strong>"앱 설치"</strong> 또는 "홈 화면에 추가"</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Bottom Tab Navigation -->
+  <nav class="bottom-nav" aria-label="하단 내비게이션">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn" data-nav="today" data-active="true">
+        <span style="font-size:17px;">🔥</span>
+        <span>오늘</span>
+      </button>
+      <button class="nav-btn" data-nav="month" data-active="false">
+        <span style="font-size:17px;">📅</span>
+        <span>한 달</span>
+      </button>
+      <button class="nav-btn" data-nav="library" data-active="false">
+        <span style="font-size:17px;">🏃</span>
+        <span>동작 도감</span>
+      </button>
+      <button class="nav-btn" data-nav="stats" data-active="false">
+        <span style="font-size:17px;">📊</span>
+        <span>기록·설치</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- FULLSCREEN LIVE WORKOUT PLAYER OVERLAY -->
+  <div id="workout-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="15분 운동 실행기">
+    <div class="overlay-inner">
+      <div class="row-between">
+        <button id="btn-close-player" class="btn btn-sm">✕ 닫기</button>
+        <div class="row-wrap">
+          <button id="btn-player-sound" class="btn btn-sm">효과음 ON</button>
+          <button id="btn-player-voice" class="btn btn-sm">음성 OFF</button>
+        </div>
+      </div>
+
+      <!-- Overall 15:00 bar -->
+      <div style="display:flex; flex-direction:column; gap:5px;">
+        <div class="row-between" style="font-size:12px;">
+          <span id="player-phase-badge" class="pill pill-primary">1단계 · 워밍업</span>
+          <span class="mono muted">전체 <strong id="player-elapsed" style="color:var(--foreground);">00:00</strong> / 15:00</span>
+        </div>
+        <div class="progress-track">
+          <div id="player-overall-bar" class="progress-fill" style="width:0%;"></div>
+        </div>
+      </div>
+
+      <!-- Animated Pose Stage -->
+      <div class="anim-stage" style="position:relative;">
+        <div class="row-between" style="width:100%;">
+          <span id="player-step-count" class="muted mono" style="font-size:12px;">1 / 30</span>
+          <button id="btn-player-speed" class="btn btn-sm mono" style="padding:3px 8px;">1.0x</button>
+        </div>
+        <div id="player-anim-box" class="anim-canvas"></div>
+        <div class="row-wrap" style="justify-content:center;">
+          <span id="player-motion-pill" class="pill pill-primary">자세 준비</span>
+          <span id="player-breath-pill" class="pill">호흡 가이드</span>
+        </div>
+      </div>
+
+      <!-- Timer & Current Exercise Info -->
+      <div class="card" style="text-align:center; display:flex; flex-direction:column; gap:8px;">
+        <div id="player-type-label" class="muted" style="font-size:12px; font-weight:700;">워밍업</div>
+        <div id="player-timer" class="timer-digits mono">00:30</div>
+        <div class="progress-track" style="height:6px;">
+          <div id="player-step-bar" class="progress-fill" style="width:100%;"></div>
+        </div>
+        <h2 id="player-ex-title" style="margin:4px 0 0; font-size:19px; font-weight:800;">암 서클 & 어깨 돌리기</h2>
+        <div id="player-ex-target" class="muted" style="font-size:12px;">어깨 관절 · 흉곽 예열</div>
+        <p id="player-ex-cue" style="margin:2px 0 0; font-size:13px; text-align:left; background:var(--content); padding:10px; border-radius:10px; border:1px solid var(--border);"></p>
+      </div>
+
+      <!-- Controls -->
+      <div style="display:grid; grid-template-columns:1fr 2fr 1fr; gap:8px;">
+        <button id="btn-player-prev" class="btn">◀ 이전</button>
+        <button id="btn-player-toggle" class="btn btn-primary" style="font-size:16px; font-weight:800; padding:14px;">시작</button>
+        <button id="btn-player-next" class="btn">다음 ▶</button>
+      </div>
+
+      <div class="row-between" style="font-size:12px;">
+        <span class="muted">다음: <strong id="player-next-name" style="color:var(--foreground);">-</strong></span>
+        <button id="btn-player-reset" class="btn btn-sm" style="padding:4px 8px;">처음부터</button>
+      </div>
+
+      <!-- Complete Celebration Card -->
+      <div id="player-complete-card" class="card hidden" style="border:2px solid var(--success); text-align:center; display:flex; flex-direction:column; gap:10px;">
+        <div style="font-size:18px; font-weight:800; color:var(--success);">🎉 오늘의 15분 챌린지 완주!</div>
+        <p class="muted" style="margin:0; font-size:13px;">오늘 날짜가 한 달 캘린더에 자동 기록되었습니다. 내일도 15분 함께해요!</p>
+        <button id="btn-finish-close" class="btn btn-success btn-block">캘린더에서 기록 확인하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXERCISE DETAIL / ANIMATION SHEET MODAL -->
+  <div id="detail-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="동작 자세 가이드">
+    <div class="modal-sheet">
+      <div class="row-between">
+        <div>
+          <h3 id="modal-ex-name" style="margin:0; font-size:17px; font-weight:800;">에어 스쿼트</h3>
+          <div id="modal-ex-en" class="muted" style="font-size:12px;">Air Squat</div>
+        </div>
+        <button id="btn-close-modal" class="btn btn-sm">닫기</button>
+      </div>
+
+      <div class="anim-stage">
+        <div class="row-between" style="width:100%;">
+          <span id="modal-ex-target" class="muted" style="font-size:12px;">대퇴사두 · 둔근</span>
+          <button id="btn-modal-speed" class="btn btn-sm mono" style="padding:3px 8px;">1.0x</button>
+        </div>
+        <div id="modal-anim-box" class="anim-canvas"></div>
+        <div class="row-wrap" style="justify-content:center;">
+          <span id="modal-motion-pill" class="pill pill-primary">움직임</span>
+          <span id="modal-breath-pill" class="pill">호흡</span>
+        </div>
+      </div>
+
+      <div class="subcard" style="display:flex; flex-direction:column; gap:6px;">
+        <div style="font-size:13px; font-weight:700;">핵심 자세 포인트</div>
+        <ul id="modal-ex-cues" style="margin:0; padding-left:18px; font-size:13px;"></ul>
+        <div id="modal-ex-avoid" style="font-size:12px; color:var(--warning); margin-top:4px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
