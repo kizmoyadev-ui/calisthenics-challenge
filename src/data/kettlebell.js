@@ -2,7 +2,7 @@
 // Uses Center Grip (Dumbbell), Outer Grip (Kettlebell), Double Grip (Two-Hand), and Floor Grip (Push-up)
 // Includes dedicated Chest, Biceps, Triceps, Back, Shoulders, Legs, and Core programming (900s exact/day).
 
-import { EXERCISES as BW_EXERCISES, WEEK_CONFIG, INTENSITY_PRESETS } from './program.js?v=12';
+import { EXERCISES as BW_EXERCISES, WEEK_CONFIG, INTENSITY_PRESETS } from './program.js?v=13';
 
 function makeLRPair(baseId, baseName, baseEn, category, grip, target, muscles, breath, cuesR, avoid) {
   const cuesL = cuesR.map((c) =>
