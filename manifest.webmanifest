@@ -1,0 +1,30 @@
+{
+  "name": "15분 칼리스테닉스 한 달 챌린지",
+  "short_name": "15분 칼리스테닉스",
+  "description": "하루 15분 맨몸운동 한 달(30일) 프로그램 · 애니메이션 자세 가이드 & 월별 추적기",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
