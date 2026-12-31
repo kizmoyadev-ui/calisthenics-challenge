@@ -75,6 +75,7 @@ function mirrorAnim(animR) {
   return {
     ...animR,
     kbHand: animR.kbHand === 'right' ? 'left' : animR.kbHand,
+    kbGrip: animR.kbGrip || 'center',
     defaultYaw: animR.defaultYaw !== undefined ? -animR.defaultYaw - Math.PI : -2.35,
     frames
   };
@@ -82,12 +83,13 @@ function mirrorAnim(animR) {
 
 // Right-hand unilateral definitions (mirrored automatically to create exact _l twins!)
 const RIGHT_ANIMS = {
-  // 1. One-Arm KB Swing (Right)
+  // 1. One-Arm KB Swing (Right — Outer Grip)
   kb_swing: {
     cycleMs: 1450,
     targetY: 0.78,
     dist: 3.45,
     kbHand: 'right',
+    kbGrip: 'outer',
     defaultYaw: -0.65,
     frames: [
       makePose({
@@ -198,12 +200,13 @@ const RIGHT_ANIMS = {
     ]
   },
 
-  // 5. One-Arm Clean (Right — hinge backswing -> zip up -> Front Rack!)
+  // 5. One-Arm Clean (Right — Outer Grip)
   kb_clean: {
     cycleMs: 1850,
     targetY: 0.80,
     dist: 3.45,
     kbHand: 'right',
+    kbGrip: 'outer',
     defaultYaw: -0.75,
     frames: [
       makePose({
@@ -234,12 +237,13 @@ const RIGHT_ANIMS = {
     ]
   },
 
-  // 6. One-Arm High Pull (Right)
+  // 6. One-Arm High Pull (Right — Outer Grip)
   kb_high_pull: {
     cycleMs: 1550,
     targetY: 0.80,
     dist: 3.45,
     kbHand: 'right',
+    kbGrip: 'outer',
     defaultYaw: -0.65,
     frames: [
       makePose({
@@ -429,6 +433,151 @@ const RIGHT_ANIMS = {
         hipR: [-0.06, 0.84, -0.28], knR: [-0.02, 0.46, -0.26], anR: [0, 0.06, -0.24],
         kb: { hand: 'right', offset: [-0.07, -0.03, -0.05] },
         phase: '시선은 오른손 케틀벨 · 왼쪽으로 힌지!', breath: '들이마시기'
+      })
+    ]
+  },
+
+  // 13. One-Arm Bicep Curl (Right — Center Grip Dumbbell Mode!)
+  kb_bicep_curl: {
+    cycleMs: 2100,
+    targetY: 0.90,
+    dist: 3.45,
+    kbHand: 'right',
+    kbGrip: 'center',
+    defaultYaw: -1.02,
+    frames: [
+      makePose({
+        shL: [0, 1.37, 0.20], elL: [0, 1.08, 0.24], wrL: [0.04, 0.82, 0.24],
+        shR: [0, 1.37, -0.20], elR: [0.02, 1.07, -0.22], wrR: [0.06, 0.79, -0.22],
+        kb: { hand: 'right', offset: [0.0, -0.02, 0.0], style: 'center' },
+        phase: '오른손 팔꿈치 고정 · 천천히 내리기', breath: '들이마시기'
+      }),
+      makePose({
+        shL: [0, 1.37, 0.20], elL: [0, 1.08, 0.24], wrL: [0.04, 0.82, 0.24],
+        shR: [0, 1.37, -0.20], elR: [0.06, 1.07, -0.22], wrR: [0.16, 1.34, -0.20],
+        kb: { hand: 'right', offset: [0.02, 0.0, 0.0], style: 'center' },
+        phase: '오른손 이두근 끝까지 감아 수축!', breath: '내쉬기'
+      })
+    ]
+  },
+
+  // 14. One-Arm Tricep Kickback (Right — Center Grip!)
+  kb_tricep_kickback: {
+    cycleMs: 1950,
+    targetY: 0.74,
+    dist: 3.35,
+    kbHand: 'right',
+    kbGrip: 'center',
+    defaultYaw: -0.45,
+    frames: [
+      makePose({
+        pelvis: [-0.20, 0.74, 0], chest: [0.22, 0.94, 0], neck: [0.34, 1.00, 0], head: [0.46, 1.06, 0],
+        face: [0.65, -0.75, 0],
+        shL: [0.22, 0.96, 0.20], elL: [0.28, 0.72, 0.22], wrL: [0.28, 0.54, 0.16],
+        shR: [0.22, 0.96, -0.20], elR: [-0.04, 0.96, -0.24], wrR: [-0.02, 0.68, -0.24],
+        hipL: [-0.20, 0.74, 0.14], knL: [0.24, 0.48, 0.15], anL: [0.22, 0.06, 0.15],
+        hipR: [-0.20, 0.74, -0.14], knR: [-0.30, 0.42, -0.15], anR: [-0.46, 0.06, -0.15],
+        kb: { hand: 'right', offset: [0, -0.02, 0], style: 'center' },
+        phase: '오른쪽 팔꿈치 등 높이 고정 · 90° 접기', breath: '들이마시기'
+      }),
+      makePose({
+        pelvis: [-0.20, 0.74, 0], chest: [0.22, 0.94, 0], neck: [0.34, 1.00, 0], head: [0.46, 1.06, 0],
+        face: [0.65, -0.75, 0],
+        shL: [0.22, 0.96, 0.20], elL: [0.28, 0.72, 0.22], wrL: [0.28, 0.54, 0.16],
+        shR: [0.22, 0.96, -0.20], elR: [-0.04, 0.96, -0.24], wrR: [-0.32, 0.96, -0.24],
+        hipL: [-0.20, 0.74, 0.14], knL: [0.24, 0.48, 0.15], anL: [0.22, 0.06, 0.15],
+        hipR: [-0.20, 0.74, -0.14], knR: [-0.30, 0.42, -0.15], anR: [-0.46, 0.06, -0.15],
+        kb: { hand: 'right', offset: [-0.02, 0, 0], style: 'center' },
+        phase: '오른팔 뒤로 쭉 펴 삼두 수축!', breath: '내쉬기'
+      })
+    ]
+  },
+
+  // 15. One-Arm Overhead Tricep Extension (Right — Center Grip!)
+  kb_tricep_ext: {
+    cycleMs: 2200,
+    targetY: 0.96,
+    dist: 3.65,
+    kbHand: 'right',
+    kbGrip: 'center',
+    defaultYaw: -0.92,
+    frames: [
+      makePose({
+        shL: [0, 1.37, 0.20], elL: [0.14, 1.46, 0.14], wrL: [0.06, 1.56, -0.12],
+        shR: [0, 1.40, -0.20], elR: [0.02, 1.70, -0.16], wrR: [-0.14, 1.46, -0.14],
+        kb: { hand: 'right', offset: [-0.03, -0.02, 0], style: 'center' },
+        phase: '오른팔 팔꿈치 고정 · 머리 뒤로 내리기', breath: '들이마시기'
+      }),
+      makePose({
+        shL: [0, 1.37, 0.20], elL: [0.14, 1.46, 0.14], wrL: [0.06, 1.56, -0.12],
+        shR: [0, 1.40, -0.20], elR: [0.02, 1.70, -0.16], wrR: [0.02, 1.98, -0.14],
+        kb: { hand: 'right', offset: [0, 0.02, 0], style: 'center' },
+        phase: '오른손 삼두 힘으로 수직 펴기!', breath: '내쉬기'
+      })
+    ]
+  },
+
+  // 16. One-Arm Floor Chest Fly (Right — Center Grip wide 3D arc!)
+  kb_floor_fly: {
+    cycleMs: 2400,
+    targetY: 0.34,
+    dist: 3.1,
+    kbHand: 'right',
+    kbGrip: 'center',
+    defaultYaw: -1.15,
+    defaultPitch: 0.58,
+    frames: [
+      makePose({
+        head: [-0.66, 0.13, 0], neck: [-0.52, 0.10, 0], chest: [-0.38, 0.11, 0], pelvis: [0.06, 0.11, 0],
+        face: [0, 1, 0],
+        shL: [-0.38, 0.12, 0.20], elL: [-0.26, 0.08, 0.44], wrL: [-0.14, 0.05, 0.60],
+        shR: [-0.38, 0.12, -0.20], elR: [-0.38, 0.14, -0.50], wrR: [-0.38, 0.22, -0.74],
+        hipL: [0.06, 0.11, 0.13], knL: [0.36, 0.44, 0.15], anL: [0.54, 0.06, 0.15], ftL: [0.68, 0.03, 0.15],
+        hipR: [0.06, 0.11, -0.13], knR: [0.36, 0.44, -0.15], anR: [0.54, 0.06, -0.15], ftR: [0.68, 0.03, -0.15],
+        kb: { hand: 'right', offset: [0, 0.02, -0.02], style: 'center' },
+        phase: '오른팔 넓게 벌려 가슴 늘리기', breath: '들이마시기'
+      }),
+      makePose({
+        head: [-0.66, 0.13, 0], neck: [-0.52, 0.10, 0], chest: [-0.38, 0.11, 0], pelvis: [0.06, 0.11, 0],
+        face: [0, 1, 0],
+        shL: [-0.38, 0.12, 0.20], elL: [-0.26, 0.08, 0.44], wrL: [-0.14, 0.05, 0.60],
+        shR: [-0.38, 0.13, -0.20], elR: [-0.38, 0.42, -0.18], wrR: [-0.38, 0.68, -0.04],
+        hipL: [0.06, 0.11, 0.13], knL: [0.36, 0.44, 0.15], anL: [0.54, 0.06, 0.15], ftL: [0.68, 0.03, 0.15],
+        hipR: [0.06, 0.11, -0.13], knR: [0.36, 0.44, -0.15], anR: [0.54, 0.06, -0.15], ftR: [0.68, 0.03, -0.15],
+        kb: { hand: 'right', offset: [0, 0.02, 0], style: 'center' },
+        phase: '큰 호 그리며 가슴 중앙으로 모으기!', breath: '내쉬기'
+      })
+    ]
+  },
+
+  // 17. Hybrid Offset Push-up (Right hand elevated on YBell resting on floor!)
+  kb_offset_pushup: {
+    cycleMs: 2100,
+    targetY: 0.34,
+    dist: 3.15,
+    kbHand: 'right',
+    kbGrip: 'floor',
+    defaultYaw: -0.95,
+    frames: [
+      makePose({
+        head: [0.80, 0.65, 0], neck: [0.66, 0.60, 0], chest: [0.54, 0.56, 0], pelvis: [0.10, 0.42, 0],
+        face: [0.35, -0.93, 0],
+        shL: [0.54, 0.54, 0.22], elL: [0.54, 0.28, 0.26], wrL: [0.55, 0.04, 0.28],
+        shR: [0.54, 0.59, -0.22], elR: [0.54, 0.38, -0.26], wrR: [0.55, 0.18, -0.28],
+        hipL: [0.10, 0.42, 0.13], knL: [-0.32, 0.25, 0.13], anL: [-0.74, 0.08, 0.13], ftL: [-0.70, 0.03, 0.13],
+        hipR: [0.10, 0.42, -0.13], knR: [-0.32, 0.25, -0.13], anR: [-0.74, 0.08, -0.13], ftR: [-0.70, 0.03, -0.13],
+        kb: { pos: [0.55, 0.18, -0.28], offset: [0, -0.09, 0], style: 'floor' },
+        phase: '오른손 기구 위 · 양손 밀어올리기', breath: '내쉬기'
+      }),
+      makePose({
+        head: [0.84, 0.28, 0], neck: [0.70, 0.24, 0], chest: [0.58, 0.21, 0], pelvis: [0.12, 0.16, 0],
+        face: [0.2, -0.97, 0],
+        shL: [0.58, 0.21, 0.22], elL: [0.38, 0.28, 0.40], wrL: [0.55, 0.04, 0.28],
+        shR: [0.58, 0.24, -0.22], elR: [0.38, 0.36, -0.42], wrR: [0.55, 0.18, -0.28],
+        hipL: [0.12, 0.16, 0.13], knL: [-0.32, 0.12, 0.13], anL: [-0.74, 0.08, 0.13], ftL: [-0.70, 0.03, 0.13],
+        hipR: [0.12, 0.16, -0.13], knR: [-0.32, 0.12, -0.13], anR: [-0.74, 0.08, -0.13], ftR: [-0.70, 0.03, -0.13],
+        kb: { pos: [0.55, 0.18, -0.28], offset: [0, -0.09, 0], style: 'floor' },
+        phase: '오른쪽 가슴 더 깊게 늘려 하강!', breath: '들이마시기'
       })
     ]
   }
@@ -670,6 +819,87 @@ const BILATERAL_ANIMS = {
         hipR: [0.10, 0.40, -0.16], knR: [-0.32, 0.24, -0.20], anR: [-0.74, 0.08, -0.25], ftR: [-0.70, 0.03, -0.25],
         kb: { hand: 'left', offset: [0, -0.04, 0.06] },
         phase: '왼쪽 바깥으로 끌어당기기!', breath: '내쉬기'
+      })
+    ]
+  },
+
+  // Double-Grip Squeeze Chest Press (Supine — Both hands pressing inward!)
+  kb_chest_squeeze: {
+    cycleMs: 2100,
+    targetY: 0.34,
+    dist: 3.0,
+    kbHand: 'both',
+    kbGrip: 'double',
+    defaultYaw: -0.92,
+    defaultPitch: 0.45,
+    frames: [
+      makePose({
+        head: [-0.66, 0.13, 0], neck: [-0.52, 0.10, 0], chest: [-0.38, 0.11, 0], pelvis: [0.06, 0.11, 0],
+        face: [0, 1, 0],
+        shL: [-0.38, 0.12, 0.20], elL: [-0.34, 0.12, 0.34], wrL: [-0.34, 0.30, 0.12],
+        shR: [-0.38, 0.12, -0.20], elR: [-0.34, 0.12, -0.34], wrR: [-0.34, 0.30, -0.12],
+        hipL: [0.06, 0.11, 0.13], knL: [0.36, 0.44, 0.15], anL: [0.54, 0.06, 0.15], ftL: [0.68, 0.03, 0.15],
+        hipR: [0.06, 0.11, -0.13], knR: [0.36, 0.44, -0.15], anR: [0.54, 0.06, -0.15], ftR: [0.68, 0.03, -0.15],
+        kb: { hand: 'both', offset: [0, 0.01, 0], style: 'double' },
+        phase: '양손 안쪽으로 조이며 가슴 위 하강', breath: '들이마시기'
+      }),
+      makePose({
+        head: [-0.66, 0.13, 0], neck: [-0.52, 0.10, 0], chest: [-0.38, 0.11, 0], pelvis: [0.06, 0.11, 0],
+        face: [0, 1, 0],
+        shL: [-0.38, 0.13, 0.20], elL: [-0.36, 0.42, 0.18], wrL: [-0.36, 0.68, 0.10],
+        shR: [-0.38, 0.13, -0.20], elR: [-0.36, 0.42, -0.18], wrR: [-0.36, 0.68, -0.10],
+        hipL: [0.06, 0.11, 0.13], knL: [0.36, 0.44, 0.15], anL: [0.54, 0.06, 0.15], ftL: [0.68, 0.03, 0.15],
+        hipR: [0.06, 0.11, -0.13], knR: [0.36, 0.44, -0.15], anR: [0.54, 0.06, -0.15], ftR: [0.68, 0.03, -0.15],
+        kb: { hand: 'both', offset: [0, 0.01, 0], style: 'double' },
+        phase: '가슴 중앙 짜면서 천장으로 밀기!', breath: '강하게 내쉬기'
+      })
+    ]
+  },
+
+  // Double-Grip Hammer Curl (Two-hand)
+  kb_hammer_curl_2h: {
+    cycleMs: 2100,
+    targetY: 0.90,
+    dist: 3.45,
+    kbHand: 'both',
+    kbGrip: 'double',
+    defaultYaw: -1.12,
+    frames: [
+      makePose({
+        shL: [0, 1.37, 0.20], elL: [0.04, 1.08, 0.20], wrL: [0.14, 0.84, 0.11],
+        shR: [0, 1.37, -0.20], elR: [0.04, 1.08, -0.20], wrR: [0.14, 0.84, -0.11],
+        kb: { hand: 'both', offset: [0.02, -0.02, 0], style: 'double' },
+        phase: '양팔꿈치 옆구리 고정 · 천천히 내리기', breath: '들이마시기'
+      }),
+      makePose({
+        shL: [0, 1.37, 0.20], elL: [0.08, 1.08, 0.20], wrL: [0.22, 1.34, 0.11],
+        shR: [0, 1.37, -0.20], elR: [0.08, 1.08, -0.20], wrR: [0.22, 1.34, -0.11],
+        kb: { hand: 'both', offset: [0.02, 0.0, 0], style: 'double' },
+        phase: '더블 그립으로 이두·전완 수축!', breath: '내쉬기'
+      })
+    ]
+  },
+
+  // Double-Grip Overhead Tricep Extension (Two-hand)
+  kb_tricep_ext_2h: {
+    cycleMs: 2200,
+    targetY: 0.96,
+    dist: 3.65,
+    kbHand: 'both',
+    kbGrip: 'double',
+    defaultYaw: -0.78,
+    frames: [
+      makePose({
+        shL: [0, 1.40, 0.20], elL: [0.04, 1.68, 0.14], wrL: [-0.16, 1.44, 0.10],
+        shR: [0, 1.40, -0.20], elR: [0.04, 1.68, -0.14], wrR: [-0.16, 1.44, -0.10],
+        kb: { hand: 'both', offset: [-0.04, -0.02, 0], style: 'double' },
+        phase: '팔꿈치 모으고 머리 뒤로 깊게 내리기', breath: '들이마시기'
+      }),
+      makePose({
+        shL: [0, 1.40, 0.20], elL: [0.02, 1.70, 0.14], wrL: [0.02, 1.98, 0.10],
+        shR: [0, 1.40, -0.20], elR: [0.02, 1.70, -0.14], wrR: [0.02, 1.98, -0.10],
+        kb: { hand: 'both', offset: [0, 0.02, 0], style: 'double' },
+        phase: '삼두 힘으로 천장까지 쭉 펴기!', breath: '강하게 내쉬기'
       })
     ]
   }
